@@ -4,7 +4,8 @@
 
 - [x] Create public project repository and document scope.
 - [x] Add an Alpine/OpenRC server setup prototype.
-- [ ] Validate the prototype in a clean Alpine VM and add automated checks.
+- [x] Add CI syntax/lint checks and an Alpine EULA-refusal test.
+- [ ] Validate a complete accepted-EULA installation in a clean Alpine VM.
 
 ## Milestone 1 — usable server appliance
 
