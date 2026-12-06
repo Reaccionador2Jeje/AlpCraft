@@ -11,6 +11,6 @@ exit 1
 EOF_DIALOG
 chmod 0700 "$tmpdir/dialog"
 
-output=$(ALPCRAFT_DIALOG="$tmpdir/dialog" sh ./scripts/setup-alpcraft)
+output=$(ALPCRAFT_TEST_MODE=1 ALPCRAFT_DIALOG="$tmpdir/dialog" sh ./scripts/setup-alpcraft)
 printf '%s\n' "$output" | grep -q 'Setup cancelled; no optional features were changed.'
 echo 'Full-screen setup cancellation check passed.'
