@@ -54,6 +54,7 @@ MIN_RAM="$min_ram"
 MAX_RAM="$max_ram"
 EOF_CONFIG
 install -m 0755 "$script_dir/../openrc/alpcraft" /etc/init.d/alpcraft
+install -m 0755 "$script_dir/alpcraft" /usr/local/bin/alpcraft
 rc-update add alpcraft default
 printf '\nSetup complete. Start the server with: rc-service alpcraft start\n'
 printf 'Status: rc-service alpcraft status | Logs: /var/log/alpcraft/\n'
