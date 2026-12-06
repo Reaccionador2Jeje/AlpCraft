@@ -26,14 +26,6 @@ if [ -z "$BASE_INSTALLER" ]; then
     break
   done
 fi
-if [ -z "$BASE_INSTALLER" ]; then
-  for candidate in /usr/sbin/setup-alpine.alpine; do
-    if [ -x "$candidate" ]; then
-      BASE_INSTALLER=$candidate
-      break
-    fi
-  done
-fi
 [ -n "$BASE_INSTALLER" ] && [ -x "$BASE_INSTALLER" ] || fail "The original Alpine installer is missing; refusing to guess or recurse."
 
 if [ "${ALPCRAFT_TEST_MODE:-0}" != 1 ] && [ ! -r /etc/alpine-release ]; then
