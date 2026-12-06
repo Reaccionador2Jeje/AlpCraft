@@ -17,9 +17,11 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 Use a test machine or VM. The setup script installs the Alpine `openjdk21-jre` package, creates `/var/lib/alpcraft`, asks for a local server JAR and memory limits, and registers an OpenRC service. It must be run as root:
 
 ```sh
-su -
+su
 sh scripts/setup-server.sh
-```
+``` 
+
+Run `su` from the repository directory so the shell stays in the folder containing `scripts/`.
 
 The server JAR must already be on the machine. Get server software only from its official publisher, and review the applicable terms. The setup asks you to type `YES` before writing `eula=true`; do not continue unless you agree to the Minecraft EULA.
 
