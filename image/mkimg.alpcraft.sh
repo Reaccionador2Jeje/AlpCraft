@@ -1,7 +1,7 @@
 # Alpine aports mkimage profile for the AlpCraft live installer.
 # Loaded by aports/scripts/mkimage.sh after profile_standard is defined.
 profile_alpcraft() {
-  profile_standard
+  profile_base
   title="AlpCraft"
   desc="Alpine-based Minecraft server host installer. The live image includes an AlpCraft-branded, full-screen entry point and delegates disk installation to Alpine's native installer."
   profile_abbrev="alpcraft"
