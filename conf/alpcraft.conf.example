@@ -1,0 +1,5 @@
+# Copy to /etc/conf.d/alpcraft and adjust as needed.
+SERVER_DIR="/var/lib/alpcraft"
+SERVER_JAR="/var/lib/alpcraft/server.jar"
+MIN_RAM="1G"
+MAX_RAM="2G"
