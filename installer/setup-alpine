@@ -1,0 +1,50 @@
+#!/bin/sh
+# AlpCraft-branded entry point that preserves and delegates to Alpine's installer.
+# The system image build renames the packaged official command to
+# /sbin/setup-alpine.alpine and installs this script as /sbin/setup-alpine.
+set -eu
+
+fail() { printf 'AlpCraft installer: %s\n' "$*" >&2; exit 1; }
+
+if [ "${ALPCRAFT_TEST_MODE:-0}" != 1 ]; then
+  [ "$(id -u)" -eq 0 ] || fail "Run the installer as root."
+  [ -t 0 ] && [ -t 2 ] || fail "The full-screen installer needs a local interactive terminal."
+fi
+
+DIALOG=${ALPCRAFT_DIALOG:-dialog}
+command -v "$DIALOG" >/dev/null 2>&1 || {
+  command -v apk >/dev/null 2>&1 || fail "Install dialog in the AlpCraft live image before using this installer."
+  apk add dialog || fail "Could not install dialog."
+}
+command -v "$DIALOG" >/dev/null 2>&1 || fail "dialog is required."
+
+BASE_INSTALLER=${ALPCRAFT_BASE_INSTALLER:-}
+if [ -z "$BASE_INSTALLER" ]; then
+  for candidate in /sbin/setup-alpine.alpine /usr/sbin/setup-alpine.alpine; do
+    if [ -x "$candidate" ]; then
+      BASE_INSTALLER=$candidate
+      break
+    fi
+  done
+fi
+[ -n "$BASE_INSTALLER" ] && [ -x "$BASE_INSTALLER" ] || fail "The original Alpine installer is missing. AlpCraft keeps it as setup-alpine.alpine; refusing to guess or recurse."
+
+if [ "${ALPCRAFT_TEST_MODE:-0}" != 1 ] && [ ! -r /etc/alpine-release ]; then
+  fail "This installer must run from an Alpine-based live image."
+fi
+
+message="Welcome to AlpCraft. The next screens use Alpine's tested tools for keyboard, network, account, disk layout, encryption, and bootloader setup. Disk changes happen only after Alpine shows its own confirmation.
+
+After installation and reboot, run setup-alpcraft to optionally add the AlpCraft Xfce desktop or configure your first Minecraft server.
+
+Continue to Alpine's guided system installer?"
+if ! "$DIALOG" --colors --no-shadow \
+  --backtitle '\Z2[ ALPCRAFT // SYSTEM INSTALLER ]\Zn' \
+  --title '\Z2[###] ALPCRAFT / INSTALL\Zn' \
+  --yesno "$message" 16 78; then
+  printf '%s\n' 'AlpCraft installation cancelled before any disk changes.'
+  exit 0
+fi
+
+printf '%s\n' 'Starting Alpine native installer with all original arguments preserved.'
+exec "$BASE_INSTALLER" "$@"
