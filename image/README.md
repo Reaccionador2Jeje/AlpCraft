@@ -1,6 +1,6 @@
 # Building the AlpCraft live installer ISO
 
-The image builder uses Alpine's official `aports/scripts/mkimage.sh` pipeline and `profile_standard`; AlpCraft adds a small live overlay and full-screen installer front door. The official Alpine installer remains at `/sbin/setup-alpine`. AlpCraft's `setup-alpine` is installed at `/usr/local/sbin/setup-alpine` and is put first in the interactive shell `PATH`; use `/sbin/setup-alpine` to bypass the branding layer and reach Alpine directly.
+The image builder uses Alpine's official `aports/scripts/mkimage.sh` pipeline and the minimal `profile_base`; it avoids Alpine's larger standard profile and adds only `alpine-conf`, `dialog`, and a small live overlay with the full-screen installer front door. CI enforces a 200 MiB maximum ISO size for this prototype. The official Alpine installer remains at `/sbin/setup-alpine`. AlpCraft's `setup-alpine` is installed at `/usr/local/sbin/setup-alpine` and is put first in the interactive shell `PATH`; use `/sbin/setup-alpine` to bypass the branding layer and reach Alpine directly.
 
 ## Build host requirements
 
