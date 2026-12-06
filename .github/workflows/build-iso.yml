@@ -56,9 +56,9 @@ jobs:
           test -s "$iso"
           iso_bytes=$(wc -c < "$iso")
           echo "AlpCraft ISO size: $iso_bytes bytes"
-          # Keep the bootable installer below 300 MiB; it bundles a kernel,
-          # Alpine's disk installer, and filesystem tools, but no desktop or game server.
-          [ "$iso_bytes" -lt 314572800 ] || { echo 'ISO exceeds 300 MiB size budget.' >&2; exit 1; }
+          # The wired-first installer omits the all-hardware firmware bundle.
+          # Keep this bootable installer below 200 MiB; no desktop or game server is bundled.
+          [ "$iso_bytes" -lt 209715200 ] || { echo 'ISO exceeds 200 MiB size budget.' >&2; exit 1; }
           set +e
           timeout 90s qemu-system-x86_64 \
             -accel tcg -m 2048 -cdrom "$iso" -boot d \
