@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+
+SERVICE=alpcraft
+SERVER_DIR=/var/lib/alpcraft
+BACKUP_DIR=/var/backups/alpcraft
+
+usage() {
+  cat <<'EOF'
+AlpCraft server manager (experimental)
+
+Usage: alpcraft <command>
+
+Commands:
+  start       Start the server
+  stop        Stop the server
+  restart     Restart the server
+  status      Show service status
+  logs        Follow the server log (Ctrl-C to exit)
+  backup      Create a compressed backup in /var/backups/alpcraft
+  help        Show this help
+EOF
+}
+
+fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+command_name=${1:-help}
+case "$command_name" in
+  help|-h|--help)
+    [ "$#" -le 1 ] || fail "This command does not take extra arguments."
+    usage
+    exit 0
+    ;;
+  start|stop|restart|status)
+    [ "$#" -eq 1 ] || fail "Usage: alpcraft $command_name"
+    [ "$(id -u)" -eq 0 ] || fail "Run this command as root (for example: doas alpcraft $command_name)."
+    exec rc-service "$SERVICE" "$command_name"
+    ;;
+  logs)
+    [ "$#" -eq 1 ] || fail "Usage: alpcraft logs"
+    [ -r /var/log/alpcraft/server.log ] || fail "No server log exists yet. Start the server first."
+    exec tail -n 100 -F /var/log/alpcraft/server.log
+    ;;
+  backup)
+    [ "$#" -eq 1 ] || fail "Usage: alpcraft backup"
+    [ "$(id -u)" -eq 0 ] || fail "Run this command as root (for example: doas alpcraft backup)."
+    [ -d "$SERVER_DIR" ] || fail "Server data directory is missing: $SERVER_DIR"
+    command -v tar >/dev/null 2>&1 || fail "tar is required to create a backup."
+    umask 077
+    mkdir -p "$BACKUP_DIR"
+    timestamp=$(date -u '+%Y%m%dT%H%M%SZ')
+    archive="$BACKUP_DIR/alpcraft-$timestamp.tar.gz"
+    [ ! -e "$archive" ] || fail "Backup already exists: $archive"
+    tar -czf "$archive" -C /var/lib alpcraft || { rm -f "$archive"; fail "Backup failed; incomplete archive removed."; }
+    printf 'Backup created: %s\n' "$archive"
+    ;;
+  *)
+    usage >&2
+    fail "Unknown command: $command_name"
+    ;;
+esac
