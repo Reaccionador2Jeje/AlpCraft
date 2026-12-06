@@ -25,6 +25,7 @@ ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
   profile_alpcraft
   case "$apks" in *alpine-conf*dialog*) ;; *) exit 1;; esac
   [ "$hostname" = alpcraft ]
+  [ "$arch" = x86_64 ]
   [ "$image_name" = alpcraft ]
   [ "$output_format" = iso ]
   case "$kernel_cmdline" in *console=ttyS0,115200n8*) ;; *) exit 1 ;; esac
