@@ -6,7 +6,9 @@ fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || fail "Run this wizard as root."
 [ -r /etc/alpine-release ] || fail "Run this on an installed Alpine Linux system, after setup-alpine."
-[ -t 0 ] && [ -t 2 ] || fail "This full-screen setup needs an interactive terminal."
+if [ "${ALPCRAFT_TEST_MODE:-0}" != 1 ] && { [ ! -t 0 ] || [ ! -t 2 ]; }; then
+  fail "This full-screen setup needs an interactive terminal."
+fi
 
 DIALOG=${ALPCRAFT_DIALOG:-dialog}
 command -v "$DIALOG" >/dev/null 2>&1 || {
