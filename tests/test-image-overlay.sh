@@ -27,6 +27,7 @@ ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
   [ "$hostname" = alpcraft ]
   [ "$image_name" = alpcraft ]
   [ "$output_format" = iso ]
+  case "$kernel_cmdline" in *console=ttyS0,115200n8*) ;; *) exit 1 ;; esac
   [ "$apkovl" = genapkovl-alpcraft.sh ]
 ' sh "$repo"
 
