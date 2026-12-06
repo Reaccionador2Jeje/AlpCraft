@@ -20,10 +20,16 @@ trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
 
 # Exercise the profile function without needing mkimage or network access.
 ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
-  profile_base() { apks="alpine-base"; kernel_cmdline="modules=loop quiet"; }
+  checksum() { cat >/dev/null; printf "test-checksum"; }
+  apk() { printf "%s\\n" fake-package; }
+  build_section() { [ "$1" = kernel ] || exit 1; case "$*" in *linux-firmware*) exit 1 ;; esac; }
+  profile_base() { apks="alpine-base"; kernel_cmdline="modules=loop quiet"; kernel_flavors=lts; kernel_addons=""; modloop_addons=""; initfs_features="base"; }
+  ARCH=x86_64
   . "$1/image/mkimg.alpcraft.sh"
   profile_alpcraft
+  section_kernels
   case "$apks" in *alpine-conf*dialog*) ;; *) exit 1;; esac
+  [ "$apks" = "alpine-base alpine-conf dialog" ] || exit 1
   [ "$hostname" = alpcraft ]
   [ "$arch" = x86_64 ]
   [ "$image_name" = alpcraft ]
