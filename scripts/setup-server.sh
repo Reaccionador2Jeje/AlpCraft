@@ -24,9 +24,11 @@ min_ram=${min_ram:-1G}
 valid_memory() {
   printf '%s\n' "$1" | grep -Eq '^[0-9]+([Mm]|[Gg])$'
 }
-valid_memory "$max_ram" && valid_memory "$min_ram" || fail "Memory values must be a number followed by M or G, such as 1024M or 2G."
+if ! valid_memory "$max_ram" || ! valid_memory "$min_ram"; then
+  fail "Memory values must be a number followed by M or G, such as 1024M or 2G."
+fi
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 if [ -z "$script_dir" ]; then fail "Could not locate AlpCraft's service files."; fi
 
 printf '\nThe server requires you to accept the Minecraft EULA. Read it at https://aka.ms/MinecraftEULA\n'
