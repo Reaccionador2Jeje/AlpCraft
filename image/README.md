@@ -1,0 +1,20 @@
+# Building the AlpCraft live installer ISO
+
+The image builder uses Alpine's official `aports/scripts/mkimage.sh` pipeline and `profile_standard`; AlpCraft adds a small live overlay and full-screen installer front door. The official Alpine installer remains at `/sbin/setup-alpine`. AlpCraft's `setup-alpine` is installed at `/usr/local/sbin/setup-alpine` and is put first in the interactive shell `PATH`; use `/sbin/setup-alpine` to bypass the branding layer and reach Alpine directly.
+
+## Build host requirements
+
+Use an Alpine Linux build host with enough free disk space (several GB in the work directory). As root, install the packages from Alpine's custom ISO instructions: `abuild`, `alpine-conf`, `syslinux`, `xorriso`, `squashfs-tools`, `grub`, and `mtools`. The build also uses `git` and `fakeroot`. Create an abuild signing key through Alpine's documented process and set `PACKAGER_PRIVKEY` to the private key path. Do not commit or upload the private key.
+
+## Build
+
+From the AlpCraft checkout on that Alpine build host:
+
+```sh
+export PACKAGER_PRIVKEY=/root/.abuild/alpine-devel@localhost-*.rsa
+ALPINE_VERSION=3.22 ARCH=x86_64 OUTDIR="$PWD/out" sh image/build-iso.sh
+```
+
+The script checks that it runs on Alpine as root, clones the matching `3.22-stable` aports branch unless `APORTS_DIR` is supplied, stages only the AlpCraft profile into that checkout, and calls `mkimage.sh` with the matching official `v3.22/main` and `v3.22/community` repositories. `ALPINE_VERSION`, `ALPINE_BRANCH`, `ARCH`, `APORTS_DIR`, `WORKDIR`, and `OUTDIR` can be overridden. The image output and checksum are written to `OUTDIR`.
+
+This currently builds a **live installer ISO prototype**, not an installed AlpCraft server system. It provides the branded `setup-alpine` command in the live shell. The installation itself remains Alpine's native installation. Optional Xfce/server configuration is not yet persisted into the installed target. Do not distribute the ISO until it has booted and completed installation tests in disposable UEFI and BIOS VMs.
