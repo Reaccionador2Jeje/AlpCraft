@@ -2,3 +2,6 @@
 *.iso
 *.img
 *.qcow2
+/out/
+/work/
+*.apkovl.tar.gz
