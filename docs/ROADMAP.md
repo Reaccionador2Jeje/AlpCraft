@@ -10,7 +10,8 @@
 ## Milestone 1 — usable server appliance
 
 - [x] Prototype full-screen first-boot TUI with optional Xfce and optional first-server configuration.
-- [ ] Integrate the wizard into a reproducible custom image and invoke it once on first boot.
+- [x] Prototype AlpCraft-branded setup-alpine entry point with preserved native installer and restore helper.
+- [ ] Integrate wrapper and post-install wizard into a reproducible custom image and invoke the wizard once on first boot.
 - [ ] VM-test a full stock `setup-alpine` installation followed by the AlpCraft wizard.
 - [ ] Guided first-boot setup with clear networking and storage choices.
 - [ ] Safe controls for starting, stopping, updating, backups, and restoring a server.
