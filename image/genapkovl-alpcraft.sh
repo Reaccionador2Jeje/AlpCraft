@@ -37,12 +37,22 @@ alpine-conf
 dialog
 EOF_WORLD
 
-for pair in 'devfs sysinit' 'dmesg sysinit' 'mdev sysinit' 'hwdrivers sysinit' 'modloop sysinit' \
-  'hwclock boot' 'modules boot' 'sysctl boot' 'hostname boot' 'bootmisc boot' 'syslog boot' \
-  'networking boot' 'seedrng boot' 'mount-ro shutdown' 'killprocs shutdown' 'savecache shutdown'; do
-  set -- $pair
-  rc_add "$1" "$2"
-done
+rc_add devfs sysinit
+rc_add dmesg sysinit
+rc_add mdev sysinit
+rc_add hwdrivers sysinit
+rc_add modloop sysinit
+rc_add hwclock boot
+rc_add modules boot
+rc_add sysctl boot
+rc_add hostname boot
+rc_add bootmisc boot
+rc_add syslog boot
+rc_add networking boot
+rc_add seedrng boot
+rc_add mount-ro shutdown
+rc_add killprocs shutdown
+rc_add savecache shutdown
 
 # The AlpCraft command takes precedence in interactive shells; the packaged
 # Alpine installer remains intact at /sbin/setup-alpine for direct recovery.
