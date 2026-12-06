@@ -24,7 +24,7 @@ esac
 
 [ "$(id -u)" -eq 0 ] || fail "Run on Alpine Linux as root; the official mkimage process needs package and image tools."
 [ -r /etc/alpine-release ] || fail "Use an Alpine Linux build host."
-for tool in apk git fakeroot abuild-sign xorriso mksquashfs; do
+for tool in apk git fakeroot abuild-sign xorriso mksquashfs openssl; do
   command -v "$tool" >/dev/null 2>&1 || fail "Missing build tool '$tool'. Install Alpine packages from the official mkimage guide (abuild, alpine-conf, syslinux, xorriso, squashfs-tools, grub, mtools)."
 done
 [ -n "${PACKAGER_PRIVKEY:-}" ] && [ -r "$PACKAGER_PRIVKEY" ] || fail "Set PACKAGER_PRIVKEY to an existing abuild signing key; do not generate or publish a key blindly."
@@ -46,7 +46,9 @@ fi
 [ -x "$APORTS_DIR/scripts/mkimage.sh" ] || fail "APORTS_DIR must contain Alpine's scripts/mkimage.sh."
 
 cp "$repo_root/image/mkimg.alpcraft.sh" "$APORTS_DIR/scripts/mkimg.alpcraft.sh"
+cp "$repo_root/image/genapkovl-alpcraft.sh" "$APORTS_DIR/scripts/genapkovl-alpcraft.sh"
 chmod 0644 "$APORTS_DIR/scripts/mkimg.alpcraft.sh"
+chmod 0755 "$APORTS_DIR/scripts/genapkovl-alpcraft.sh"
 export ALPCRAFT_SOURCE_DIR="$repo_root"
 
 repository_base="https://dl-cdn.alpinelinux.org/alpine/v${ALPINE_VERSION#v}"
