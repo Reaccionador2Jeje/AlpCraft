@@ -25,17 +25,21 @@ Run `su` from the repository directory so the shell stays in the folder containi
 
 The server JAR must already be on the machine. Get server software only from its official publisher, and review the applicable terms. The setup asks you to type `YES` before writing `eula=true`; do not continue unless you agree to the Minecraft EULA.
 
-After setup:
+After setup, use the AlpCraft commands (service control requires root):
 
 ```sh
-rc-update add alpcraft default
-rc-service alpcraft start
-rc-service alpcraft status
+alpcraft start
+alpcraft status
+alpcraft logs
+alpcraft backup
 ```
+
+Other available commands: `alpcraft stop` and `alpcraft restart`. Backups are written to `/var/backups/alpcraft/`; keep a copy somewhere off the server too.
 
 Configuration: `/etc/conf.d/alpcraft`  
 Server data: `/var/lib/alpcraft`  
-Logs: `/var/log/alpcraft/`
+Logs: `/var/log/alpcraft/`  
+Manager: `/usr/local/bin/alpcraft`
 
 ## Project status
 
