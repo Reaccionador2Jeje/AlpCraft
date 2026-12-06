@@ -24,7 +24,7 @@ SERVER_SETUP=${ALPCRAFT_SERVER_SETUP:-"$SELF_DIR/setup-server.sh"}
 # Keep the branding original and text-only; no game assets are bundled.
 if ! choices=$("$DIALOG" --stdout --colors --no-shadow \
   --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
-  --title '\Z2  /\\  ALPCRAFT\\n /__\\  SERVER SETUP\Zn' \
+  --title '\Z2[###] ALPCRAFT / FIRST BOOT\Zn' \
   --checklist 'Choose optional features. The base system stays minimal.' 15 72 2 \
   xfce 'Optional Xfce desktop + graphical login' off \
   server 'Configure an optional first Minecraft Java server' off); then
@@ -66,6 +66,44 @@ if [ "$want_xfce" = yes ]; then
     "$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
       --title '\Z2Installing desktop\Zn' --infobox 'Alpine setup-desktop is installing Xfce and its graphical login. This may take a while...' 8 72
     setup-desktop xfce || fail "Xfce setup failed. Check network access and Alpine package repositories."
+    wallpaper="$SELF_DIR/../assets/alpcraft-voxel.svg"
+    [ -r "$wallpaper" ] || wallpaper=/usr/local/lib/alpcraft/assets/alpcraft-voxel.svg
+    if [ -r "$wallpaper" ]; then
+      install -d -m 0755 /usr/share/backgrounds/alpcraft
+      install -m 0644 "$wallpaper" /usr/share/backgrounds/alpcraft/alpcraft-voxel.svg
+      write_xfce_defaults() {
+        config_file=$1
+        [ ! -e "$config_file" ] || return 0
+        install -d -m 0755 "$(dirname "$config_file")"
+        cat > "$config_file" <<'EOF_XFCE'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-desktop" version="1.0">
+  <property name="backdrop" type="empty">
+    <property name="screen0" type="empty">
+      <property name="monitor0" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="last-image" type="string" value="/usr/share/backgrounds/alpcraft/alpcraft-voxel.svg"/>
+          <property name="image-style" type="int" value="5"/>
+        </property>
+      </property>
+    </property>
+  </property>
+</channel>
+EOF_XFCE
+      }
+      write_xfce_defaults /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml
+      awk -F: '$3 >= 1000 && $3 < 65000 { print $1 ":" $6 }' /etc/passwd |
+      while IFS=: read -r username user_home; do
+        if [ -z "$user_home" ] || [ ! -d "$user_home" ]; then
+          continue
+        fi
+        user_config="$user_home/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+        write_xfce_defaults "$user_config"
+        chown "$username" "$user_config" 2>/dev/null || :
+      done
+    else
+      printf '%s\n' 'AlpCraft wallpaper not found; Xfce installed with Alpine defaults.' >&2
+    fi
   fi
 fi
 
