@@ -1,7 +1,27 @@
 # Alpine aports mkimage profile for the AlpCraft live installer.
 # Loaded by aports/scripts/mkimage.sh after profile_standard is defined.
+# Override Alpine's base kernel-section function to omit the all-hardware
+# linux-firmware bundle from the installer ISO. This is a wired-network-first
+# installer; firmware can be installed on the target system when needed.
+section_kernels() {
+  local _f _a _pkgs id
+  for _f in $kernel_flavors; do
+    _pkgs="linux-$_f wireless-regdb $modloop_addons"
+    for _a in $kernel_addons; do
+      _pkgs="$_pkgs $_a-$_f"
+    done
+    # Alpine mkimage expects a whitespace-separated package list here.
+    # shellcheck disable=SC2086
+    id=$( (echo "$initfs_features::$_hostkeys"; apk fetch --root "$APKROOT" --simulate alpine-base $_pkgs | sort) | checksum)
+    # shellcheck disable=SC2086
+    build_section kernel "$ARCH" "$_f" "$id" $_pkgs
+  done
+}
+
 profile_alpcraft() {
   profile_base
+  # The ISO is a network installer; wired NIC support keeps the live image lean.
+  kernel_addons=""
   title="AlpCraft"
   desc="Alpine-based Minecraft server host installer. The live image includes an AlpCraft-branded, full-screen entry point and delegates disk installation to Alpine's native installer."
   profile_abbrev="alpcraft"
