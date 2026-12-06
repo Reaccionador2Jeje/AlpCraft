@@ -5,6 +5,7 @@ profile_alpcraft() {
   title="AlpCraft"
   desc="Alpine-based Minecraft server host installer. The live image includes an AlpCraft-branded, full-screen entry point and delegates disk installation to Alpine's native installer."
   profile_abbrev="alpcraft"
+  arch="x86_64"
   image_name="alpcraft"
   image_ext="iso"
   output_format="iso"
