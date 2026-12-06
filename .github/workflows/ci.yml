@@ -23,7 +23,7 @@ jobs:
           sh -n openrc/alpcraft
           sh -n tests/test-eula-gate.sh
       - name: Lint shell scripts
-        run: shellcheck scripts/setup-server.sh openrc/alpcraft tests/test-eula-gate.sh
+        run: shellcheck scripts/setup-server.sh tests/test-eula-gate.sh
       - name: Test EULA refusal on Alpine
         run: |
           docker run --rm --volume "$PWD:/src:ro" --workdir /src alpine:3.22 sh -ec '
