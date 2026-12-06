@@ -4,7 +4,7 @@
 
 `installer/setup-alpine` is an AlpCraft-branded, full-screen entry point. It adds a welcome/safety screen, then delegates to Alpine's own installer with every original argument unchanged. Alpine continues to handle keyboard, network, root password, timezone, user, SSH, disk selection, encryption, partitioning, bootloader, and its final erase confirmation. If the operator cancels the AlpCraft screen, no disk operation runs.
 
-`installer/install-wrapper.sh STAGED_ROOT` stages the replacement in an image root: it preserves the packaged `/sbin/setup-alpine` as `/sbin/setup-alpine.alpine` and installs the AlpCraft entry point at `/sbin/setup-alpine`. It refuses to guess if the official installer is missing. `installer/restore-alpine-installer.sh STAGED_ROOT` restores the preserved command. These scripts are for an image build root, **not for an existing user's running operating system**.
+The ISO profile exposes the wrapper at `/usr/local/sbin/setup-alpine` and prepends that directory in interactive-shell startup; the untouched Alpine command remains `/sbin/setup-alpine` for direct recovery. The separate `installer/install-wrapper.sh STAGED_ROOT` helper is a more invasive route for image builders: it preserves the packaged `/sbin/setup-alpine` as `/sbin/setup-alpine.alpine` and installs the AlpCraft entry point at `/sbin/setup-alpine`. It refuses to guess if the official installer is missing. `installer/restore-alpine-installer.sh STAGED_ROOT` restores the preserved command. These staging scripts are for an image build root, **not for an existing user's running operating system**.
 
 ## Image integration
 
