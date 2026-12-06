@@ -11,5 +11,5 @@ profile_alpcraft() {
   hostname="alpcraft"
   apks="$apks alpine-conf dialog"
   : "${ALPCRAFT_SOURCE_DIR:?Set ALPCRAFT_SOURCE_DIR to the AlpCraft checkout before building}"
-  apkovl="$ALPCRAFT_SOURCE_DIR/image/genapkovl-alpcraft.sh"
+  apkovl="genapkovl-alpcraft.sh"
 }
