@@ -10,17 +10,27 @@ command -v apk >/dev/null 2>&1 || fail "apk was not found; this does not look li
 printf '%s\n' 'AlpCraft server setup (experimental)' \
   'This installs Java and configures a server from a JAR already on this machine.' \
   'It does not download Minecraft files or open network ports.'
-printf '\nLocal path to your server JAR: '
-IFS= read -r jar_path
+if [ "${ALPCRAFT_SETUP_NONINTERACTIVE:-0}" = 1 ]; then
+  jar_path=${ALPCRAFT_SERVER_JAR:-}
+  max_ram=${ALPCRAFT_MAX_RAM:-2G}
+  min_ram=${ALPCRAFT_MIN_RAM:-1G}
+  eula_answer=${ALPCRAFT_EULA_ACCEPTED:-}
+else
+  printf '\nLocal path to your server JAR: '
+  IFS= read -r jar_path
+  printf 'Maximum heap memory [2G]: '
+  IFS= read -r max_ram
+  max_ram=${max_ram:-2G}
+  printf 'Initial heap memory [1G]: '
+  IFS= read -r min_ram
+  min_ram=${min_ram:-1G}
+  printf '\nThe server requires you to accept the Minecraft EULA. Read it at https://aka.ms/MinecraftEULA\n'
+  printf 'If you agree, type YES to continue: '
+  IFS= read -r eula_answer
+fi
 [ -n "$jar_path" ] || fail "A local server JAR path is required."
 [ -f "$jar_path" ] && [ -r "$jar_path" ] || fail "Cannot read JAR file: $jar_path"
 
-printf 'Maximum heap memory [2G]: '
-IFS= read -r max_ram
-max_ram=${max_ram:-2G}
-printf 'Initial heap memory [1G]: '
-IFS= read -r min_ram
-min_ram=${min_ram:-1G}
 valid_memory() {
   printf '%s\n' "$1" | grep -Eq '^[0-9]+([Mm]|[Gg])$'
 }
@@ -31,9 +41,6 @@ fi
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 if [ -z "$script_dir" ]; then fail "Could not locate AlpCraft's service files."; fi
 
-printf '\nThe server requires you to accept the Minecraft EULA. Read it at https://aka.ms/MinecraftEULA\n'
-printf 'If you agree, type YES to continue: '
-IFS= read -r eula_answer
 [ "$eula_answer" = YES ] || fail "EULA not accepted; no server files were installed."
 
 apk add openjdk21-jre
