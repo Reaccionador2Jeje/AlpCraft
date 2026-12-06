@@ -6,7 +6,11 @@ The image builder uses Alpine's official `aports/scripts/mkimage.sh` pipeline an
 
 Use an Alpine Linux build host with enough free disk space (several GB in the work directory). As root, install the packages from Alpine's custom ISO instructions: `abuild`, `alpine-conf`, `syslinux`, `xorriso`, `squashfs-tools`, `grub`, and `mtools`. The build also uses `git` and `fakeroot`. Create an abuild signing key through Alpine's documented process and set `PACKAGER_PRIVKEY` to the private key path. Do not commit or upload the private key.
 
-## Build
+## Build in CI
+
+Changes to `image/`, the installer entry point, or this workflow trigger [the AlpCraft ISO prototype workflow](../.github/workflows/build-iso.yml). It uses a clean Alpine 3.22 container, creates an ephemeral unencrypted signing key only for this test run, and uploads the ISO plus checksums as a 5-day GitHub Actions artifact. The key is not uploaded or reused. A CI artifact is a development build, not a signed release.
+
+## Manual build
 
 From the AlpCraft checkout on that Alpine build host:
 
