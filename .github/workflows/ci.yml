@@ -22,10 +22,20 @@ jobs:
           sh -n scripts/setup-server.sh
           sh -n openrc/alpcraft
           sh -n scripts/alpcraft
+          sh -n scripts/setup-alpcraft
           sh -n tests/test-eula-gate.sh
           sh -n tests/test-cli.sh
+          sh -n tests/test-tui-cancel.sh
       - name: Lint shell scripts
-        run: shellcheck scripts/setup-server.sh scripts/alpcraft tests/test-eula-gate.sh tests/test-cli.sh
+        run: shellcheck scripts/setup-server.sh scripts/alpcraft scripts/setup-alpcraft tests/test-eula-gate.sh tests/test-cli.sh tests/test-tui-cancel.sh
+      - name: Test TUI cancel safely
+        run: |
+          docker run --rm --interactive --tty --volume "$PWD:/src:ro" --workdir /src alpine:3.22 sh -ec '
+            apk add --no-cache grep
+            sh tests/test-tui-cancel.sh
+          '
+      - name: Test CLI interface
+        run: sh tests/test-cli.sh
       - name: Test CLI interface
         run: sh tests/test-cli.sh
       - name: Test EULA refusal on Alpine
