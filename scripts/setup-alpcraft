@@ -1,0 +1,111 @@
+#!/bin/sh
+# AlpCraft first-boot options for an already installed Alpine system.
+set -eu
+
+fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || fail "Run this wizard as root."
+[ -r /etc/alpine-release ] || fail "Run this on an installed Alpine Linux system, after setup-alpine."
+[ -t 0 ] && [ -t 2 ] || fail "This full-screen setup needs an interactive terminal."
+
+DIALOG=${ALPCRAFT_DIALOG:-dialog}
+command -v "$DIALOG" >/dev/null 2>&1 || {
+  apk add dialog || fail "Could not install dialog for the full-screen setup."
+}
+command -v "$DIALOG" >/dev/null 2>&1 || fail "dialog is required."
+
+SELF_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+SERVER_SETUP=${ALPCRAFT_SERVER_SETUP:-"$SELF_DIR/setup-server.sh"}
+[ -x "$SERVER_SETUP" ] || [ -r "$SERVER_SETUP" ] || SERVER_SETUP=/usr/local/lib/alpcraft/setup-server.sh
+[ -r "$SERVER_SETUP" ] || fail "Cannot find setup-server.sh beside this wizard or in /usr/local/lib/alpcraft/."
+
+# Keep the branding original and text-only; no game assets are bundled.
+if ! choices=$("$DIALOG" --stdout --colors --no-shadow \
+  --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+  --title '\Z2  /\\  ALPCRAFT\\n /__\\  SERVER SETUP\Zn' \
+  --checklist 'Choose optional features. The base system stays minimal.' 15 72 2 \
+  xfce 'Optional Xfce desktop + graphical login' off \
+  server 'Configure an optional first Minecraft Java server' off); then
+  printf '%s\n' 'Setup cancelled; no optional features were changed.'
+  exit 0
+fi
+
+case "$choices" in *xfce*) want_xfce=yes ;; *) want_xfce=no ;; esac
+case "$choices" in *server*) want_server=yes ;; *) want_server=no ;; esac
+
+if [ "$want_xfce" = no ] && [ "$want_server" = no ]; then
+  "$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+    --title '\Z2No extras selected\Zn' --msgbox 'Your minimal server system is ready. You can run this wizard again later.' 8 64 || :
+  exit 0
+fi
+
+summary='AlpCraft will now apply the selected options:'
+[ "$want_xfce" = yes ] && summary="$summary\n\n- Xfce desktop using Alpine setup-desktop"
+[ "$want_server" = yes ] && summary="$summary\n\n- First Minecraft Java server (you provide the server JAR and accept its EULA)"
+summary=$(printf '%b' "$summary")
+if ! "$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+  --title '\Z2Ready to craft\Zn' --yesno "$summary\n\nContinue?" 13 72; then
+  printf '%s\n' 'Setup cancelled; no optional features were changed.'
+  exit 0
+fi
+
+if [ "$want_xfce" = yes ]; then
+  if ! command -v setup-desktop >/dev/null 2>&1; then
+    apk add alpine-conf || fail "Could not install Alpine's desktop setup tool."
+  fi
+  command -v setup-desktop >/dev/null 2>&1 || fail "Alpine setup-desktop is unavailable."
+  if ! awk -F: '$3 >= 1000 && $3 < 65000 { found=1 } END { exit !found }' /etc/passwd; then
+    "$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+      --title '\Z1User account needed\Zn' \
+      --msgbox 'Create a regular user first with setup-user, then run setup-alpcraft again to add Xfce.' 9 70 || :
+    want_xfce=no
+    [ "$want_server" = yes ] || exit 0
+  else
+    "$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+      --title '\Z2Installing desktop\Zn' --infobox 'Alpine setup-desktop is installing Xfce and its graphical login. This may take a while...' 8 72
+    setup-desktop xfce || fail "Xfce setup failed. Check network access and Alpine package repositories."
+  fi
+fi
+
+if [ "$want_server" = yes ]; then
+  jar_path=$("$DIALOG" --stdout --colors --no-shadow \
+    --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+    --title '\Z2Choose server file\Zn' \
+    --inputbox 'Enter the full path to a server JAR already on this machine. AlpCraft will not download it.' 10 74) || {
+      printf '%s\n' 'Server setup skipped.'
+      exit 0
+    }
+  [ -n "$jar_path" ] || fail "A local server JAR path is required."
+  [ -f "$jar_path" ] && [ -r "$jar_path" ] || fail "Cannot read JAR file: $jar_path"
+
+  max_ram=$("$DIALOG" --stdout --colors --no-shadow \
+    --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+    --title '\Z2Server memory\Zn' --inputbox 'Maximum Java heap (for example 2G or 2048M):' 8 68 '2G') || {
+      printf '%s\n' 'Server setup skipped.'
+      exit 0
+    }
+  min_ram=$("$DIALOG" --stdout --colors --no-shadow \
+    --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+    --title '\Z2Server memory\Zn' --inputbox 'Initial Java heap (for example 1G or 1024M):' 8 68 '1G') || {
+      printf '%s\n' 'Server setup skipped.'
+      exit 0
+    }
+
+  "$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+    --title '\Z1Minecraft EULA\Zn' \
+    --yesno 'Read the Minecraft EULA at https://aka.ms/MinecraftEULA. Do you agree to it? AlpCraft will record eula=true only if you confirm YES.' 11 74 || {
+      printf '%s\n' 'Server setup cancelled because the EULA was not accepted.'
+      exit 0
+    }
+
+  ALPCRAFT_SETUP_NONINTERACTIVE=1 \
+  ALPCRAFT_SERVER_JAR="$jar_path" \
+  ALPCRAFT_MIN_RAM="$min_ram" \
+  ALPCRAFT_MAX_RAM="$max_ram" \
+  ALPCRAFT_EULA_ACCEPTED=YES \
+    sh "$SERVER_SETUP" || fail "Server setup failed. Review the message above before trying again."
+fi
+
+"$DIALOG" --colors --no-shadow --backtitle '\Z2[ ALPCRAFT // FIRST BOOT ]\Zn' \
+  --title '\Z2Setup complete\Zn' \
+  --msgbox 'Selected options were configured. Reboot if you installed Xfce to start the graphical login.' 9 72 || :
