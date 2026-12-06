@@ -12,11 +12,7 @@ if [ "${ALPCRAFT_TEST_MODE:-0}" != 1 ]; then
 fi
 
 DIALOG=${ALPCRAFT_DIALOG:-dialog}
-command -v "$DIALOG" >/dev/null 2>&1 || {
-  command -v apk >/dev/null 2>&1 || fail "Install dialog in the AlpCraft live image before using this installer."
-  apk add dialog || fail "Could not install dialog."
-}
-command -v "$DIALOG" >/dev/null 2>&1 || fail "dialog is required."
+command -v "$DIALOG" >/dev/null 2>&1 || fail "dialog is required; include it in the AlpCraft live image before invoking the installer."
 
 BASE_INSTALLER=${ALPCRAFT_BASE_INSTALLER:-}
 if [ -z "$BASE_INSTALLER" ]; then
