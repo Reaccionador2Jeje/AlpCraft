@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">AlpCraft voxel landscape</title>
+  <desc id="desc">An original blocky mountain landscape at sunset, made from simple geometric shapes.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#10243a"/>
+      <stop offset="1" stop-color="#237b82"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+  <path fill="#f7c65c" d="M1420 190h128v64h-128zm-64 64h64v64h-64zm192 0h64v64h-64zm-256 64h64v64h-64zm256 0h64v64h-64zm-192 64h192v64h-192z"/>
+  <path fill="#274b61" d="M0 576h192v-64h128v-64h128v-64h128v64h64v64h128v-64h128v-64h128v-64h128v64h128v64h128v64h128v-64h128v64h128v448H0z"/>
+  <path fill="#327b72" d="M0 704h256v-64h192v-64h192v64h128v64h192v-64h192v-64h192v64h128v64h192v-64h256v64h128v376H0z"/>
+  <path fill="#50a06e" d="M0 832h320v-64h192v64h192v-64h192v64h192v-64h256v64h192v-64h256v64h128v248H0z"/>
+  <path fill="#295d4f" d="M0 960h256v-64h192v64h256v-64h192v64h256v-64h256v64h256v-64h256v64h256v120H0z"/>
+  <path fill="#6a452f" d="M128 640h48v192h-48zm736 64h48v192h-48zm832-32h48v224h-48z"/>
+  <path fill="#214d3e" d="M64 640h176v64H64zm-48 64h272v64H16zm768-64h176v64H784zm-48 64h272v64H736zm768-96h176v64h-176zm-48 64h272v64h-272z"/>
+  <path fill="#e8f1d1" d="M0 1024h1920v56H0z" opacity=".13"/>
+  <text x="112" y="920" fill="#f5f0d7" font-family="monospace" font-size="56" font-weight="700" letter-spacing="8">ALPCRAFT</text>
+  <text x="116" y="970" fill="#b8e6c6" font-family="monospace" font-size="22" letter-spacing="5">BUILD YOUR WORLD. HOST YOUR REALM.</text>
+</svg>
