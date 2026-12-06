@@ -6,7 +6,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 
 ## Current prototype
 
-- First-boot, full-screen block-themed TUI with optional Xfce and optional first-server setup (prototype; run after stock `setup-alpine` on the installed system).
+- First-boot, full-screen block-themed TUI with optional Xfce (including an original AlpCraft voxel wallpaper) and optional first-server setup (prototype; run after stock `setup-alpine` on the installed system).
 - Guided setup script for a server JAR you already have.
 - OpenRC service definition, matching Alpine's init system.
 - Dedicated unprivileged `alpcraft` account and configurable memory limits.
