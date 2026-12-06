@@ -8,7 +8,7 @@ Use an Alpine Linux build host with enough free disk space (several GB in the wo
 
 ## Build in CI
 
-Changes to `image/`, the installer entry point, or this workflow trigger [the AlpCraft ISO prototype workflow](../.github/workflows/build-iso.yml). It uses a clean Alpine 3.22 container, creates an ephemeral unencrypted signing key only for this test run, and uploads the ISO plus checksums as a 5-day GitHub Actions artifact. The key is not uploaded or reused. A CI artifact is a development build, not a signed release.
+Changes to `image/`, the installer entry point, or this workflow trigger [the AlpCraft ISO prototype workflow](../.github/workflows/build-iso.yml). It uses a clean Alpine 3.22 container, creates an ephemeral unencrypted signing key only for this test run, boots the resulting ISO headlessly under QEMU and checks that the Linux kernel reached the serial console, then uploads the ISO plus checksums as a 5-day GitHub Actions artifact. The key is not uploaded or reused. A CI artifact is a development build, not a signed release.
 
 ## Manual build
 
