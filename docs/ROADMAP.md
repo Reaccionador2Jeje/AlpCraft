@@ -11,7 +11,9 @@
 
 - [x] Prototype full-screen first-boot TUI with optional Xfce and optional first-server configuration.
 - [x] Prototype AlpCraft-branded setup-alpine entry point with preserved native installer and restore helper.
-- [ ] Integrate wrapper and post-install wizard into a reproducible custom image and invoke the wizard once on first boot.
+- [x] Add an Alpine aports mkimage ISO profile and live-system overlay generator.
+- [ ] Build and boot the custom ISO on an Alpine builder, then validate UEFI/BIOS installation in disposable VMs.
+- [ ] Integrate post-install wizard into the installed target and invoke it once on first boot.
 - [ ] VM-test a full stock `setup-alpine` installation followed by the AlpCraft wizard.
 - [ ] Guided first-boot setup with clear networking and storage choices.
 - [ ] Safe controls for starting, stopping, updating, backups, and restoring a server.
