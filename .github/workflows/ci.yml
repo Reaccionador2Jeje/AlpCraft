@@ -26,12 +26,15 @@ jobs:
           sh -n installer/setup-alpine
           sh -n installer/install-wrapper.sh
           sh -n installer/restore-alpine-installer.sh
+          sh -n image/build-iso.sh
+          sh -n image/genapkovl-alpcraft.sh
+          sh -n tests/test-image-overlay.sh
           sh -n tests/test-eula-gate.sh
           sh -n tests/test-cli.sh
           sh -n tests/test-tui-cancel.sh
           sh -n tests/test-installer-wrapper.sh
       - name: Lint shell scripts
-        run: shellcheck scripts/setup-server.sh scripts/alpcraft scripts/setup-alpcraft installer/setup-alpine installer/install-wrapper.sh installer/restore-alpine-installer.sh tests/test-eula-gate.sh tests/test-cli.sh tests/test-tui-cancel.sh tests/test-installer-wrapper.sh
+        run: shellcheck scripts/setup-server.sh scripts/alpcraft scripts/setup-alpcraft installer/setup-alpine installer/install-wrapper.sh installer/restore-alpine-installer.sh image/build-iso.sh image/genapkovl-alpcraft.sh tests/test-eula-gate.sh tests/test-cli.sh tests/test-tui-cancel.sh tests/test-installer-wrapper.sh tests/test-image-overlay.sh
       - name: Test TUI cancel safely
         run: |
           docker run --rm --volume "$PWD:/src:ro" --workdir /src alpine:3.22 sh -ec '
@@ -42,6 +45,8 @@ jobs:
         run: sh tests/test-cli.sh
       - name: Test installer replacement helpers
         run: sh tests/test-installer-wrapper.sh
+      - name: Test image profile and overlay
+        run: sh tests/test-image-overlay.sh
       - name: Test EULA refusal on Alpine
         run: |
           docker run --rm --volume "$PWD:/src:ro" --workdir /src alpine:3.22 sh -ec '
