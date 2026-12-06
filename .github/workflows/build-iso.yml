@@ -48,6 +48,25 @@ jobs:
               sha256sum "$1"
               ls -lh /src/out
             '
+      - name: Boot ISO in headless QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes qemu-system-x86
+          iso=$(find out -maxdepth 1 -type f -name '*.iso' -print -quit)
+          test -s "$iso"
+          set +e
+          timeout 90s qemu-system-x86_64 \
+            -accel tcg -m 2048 -cdrom "$iso" -boot d \
+            -display none -monitor none -serial file:/tmp/alpcraft-serial.log \
+            -no-reboot -no-shutdown
+          qemu_status=$?
+          set -e
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            cat /tmp/alpcraft-serial.log
+            exit "$qemu_status"
+          fi
+          grep -E 'Linux version|Alpine Linux' /tmp/alpcraft-serial.log
+          sha256sum "$iso"
       - name: Upload short-lived test build
         uses: actions/upload-artifact@v4
         with:
