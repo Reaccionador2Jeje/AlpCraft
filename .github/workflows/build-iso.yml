@@ -36,8 +36,9 @@ jobs:
               export ABUILD_USERDIR=/root/.abuild
               export PACKAGER="AlpCraft CI <ci@alpcraft.invalid>"
               abuild-keygen -n -b 2048
-              export PACKAGER_PRIVKEY=/root/.abuild/ci@alpcraft.invalid.rsa
-              [ -s "$PACKAGER_PRIVKEY" ]
+              PACKAGER_PRIVKEY=$(find /root/.abuild -maxdepth 1 -type f -name "ci@alpcraft.invalid-*.rsa" -print -quit)
+              export PACKAGER_PRIVKEY
+              [ -n "$PACKAGER_PRIVKEY" ] && [ -s "$PACKAGER_PRIVKEY" ]
               [ -s "$PACKAGER_PRIVKEY.pub" ]
               chmod 0600 "$PACKAGER_PRIVKEY" "$PACKAGER_PRIVKEY.pub"
               export ALPCRAFT_SOURCE_DIR=/src
