@@ -5,7 +5,10 @@ repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
 mkdir -p "$tmpdir/root/sbin" "$tmpdir/bin"
-printf '#!/bin/sh\nprintf "native:%s\\n" "$*" >>"$TRACE_FILE"\n' > "$tmpdir/root/sbin/setup-alpine"
+cat > "$tmpdir/root/sbin/setup-alpine" <<'EOF_NATIVE_ORIGINAL'
+#!/bin/sh
+printf 'native:%s\n' "$*" >>"$TRACE_FILE"
+EOF_NATIVE_ORIGINAL
 chmod 0755 "$tmpdir/root/sbin/setup-alpine"
 
 # Stage the wrapper, then prove the original Alpine command is still preserved.
