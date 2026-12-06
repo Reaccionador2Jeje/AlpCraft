@@ -9,6 +9,8 @@ profile_alpcraft() {
   image_ext="iso"
   output_format="iso"
   hostname="alpcraft"
+  # Include a serial console so headless CI can verify the live kernel booted.
+  kernel_cmdline="$kernel_cmdline console=ttyS0,115200n8"
   apks="$apks alpine-conf dialog"
   : "${ALPCRAFT_SOURCE_DIR:?Set ALPCRAFT_SOURCE_DIR to the AlpCraft checkout before building}"
   apkovl="genapkovl-alpcraft.sh"
