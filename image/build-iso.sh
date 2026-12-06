@@ -41,7 +41,7 @@ trap cleanup EXIT HUP INT TERM
 if [ -z "$APORTS_DIR" ]; then
   APORTS_DIR="$WORKDIR/aports"
   git clone --depth 1 --branch "$ALPINE_BRANCH" \
-    https://gitlab.alpinelinux.org/alpine/aports.git "$APORTS_DIR"
+    https://github.com/alpinelinux/aports.git "$APORTS_DIR"
 fi
 [ -x "$APORTS_DIR/scripts/mkimage.sh" ] || fail "APORTS_DIR must contain Alpine's scripts/mkimage.sh."
 
