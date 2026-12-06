@@ -1,2 +1,48 @@
 # AlpCraft
-Alpine Linux-based project for making Minecraft server hosting easier.
+
+**Alpine-based Linux for making Minecraft server hosting easier.**
+
+AlpCraft is an early-stage community distro project. The first milestone is a safe, guided way to set up a Minecraft Java server on Alpine Linux; this repository is **not yet a bootable ISO or finished distribution**.
+
+## Current prototype
+
+- Guided setup script for a server JAR you already have.
+- OpenRC service definition, matching Alpine's init system.
+- Dedicated unprivileged `alpcraft` account and configurable memory limits.
+- Explicit EULA confirmation; the script never silently accepts it.
+- No bundled Minecraft server JAR, proprietary assets, or unofficial downloads.
+
+## Try the prototype on Alpine Linux
+
+Use a test machine or VM. The setup script installs the Alpine `openjdk21-jre` package, creates `/var/lib/alpcraft`, asks for a local server JAR and memory limits, and registers an OpenRC service. It must be run as root:
+
+```sh
+su -
+sh scripts/setup-server.sh
+```
+
+The server JAR must already be on the machine. Get server software only from its official publisher, and review the applicable terms. The setup asks you to type `YES` before writing `eula=true`; do not continue unless you agree to the Minecraft EULA.
+
+After setup:
+
+```sh
+rc-update add alpcraft default
+rc-service alpcraft start
+rc-service alpcraft status
+```
+
+Configuration: `/etc/conf.d/alpcraft`  
+Server data: `/var/lib/alpcraft`  
+Logs: `/var/log/alpcraft/`
+
+## Project status
+
+This is an experimental bootstrap, not a hardened public hosting platform. There is no web panel, firewall automation, multi-server management, image builder, installer, or release ISO yet. See [the roadmap](docs/ROADMAP.md) and [architecture notes](docs/ARCHITECTURE.md).
+
+## Contributing
+
+Issues and pull requests are welcome. Test changes in a disposable Alpine VM and include the Alpine release and steps to reproduce. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Name and trademarks
+
+AlpCraft is an independent community project and is not affiliated with, endorsed by, or associated with Mojang or Microsoft. Minecraft is a trademark of Microsoft Corporation. This project does not distribute Minecraft game files or official artwork.
