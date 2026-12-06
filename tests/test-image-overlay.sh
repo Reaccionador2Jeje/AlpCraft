@@ -27,7 +27,7 @@ ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
   [ "$hostname" = alpcraft ]
   [ "$image_name" = alpcraft ]
   [ "$output_format" = iso ]
-  [ "$apkovl" = "$1/image/genapkovl-alpcraft.sh" ]
+  [ "$apkovl" = genapkovl-alpcraft.sh ]
 ' sh "$repo"
 
 echo 'AlpCraft image profile and live overlay checks passed.'
