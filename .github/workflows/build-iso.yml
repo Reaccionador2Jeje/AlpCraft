@@ -1,0 +1,56 @@
+name: AlpCraft ISO prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'image/**'
+      - 'installer/setup-alpine'
+      - '.github/workflows/build-iso.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out AlpCraft
+        uses: actions/checkout@v4
+      - name: Build test ISO in clean Alpine container
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          docker run --rm --privileged \
+            --volume "$GITHUB_WORKSPACE:/src" \
+            --workdir /src \
+            alpine:3.22 sh -euxc '
+              printf "%s\\n" \
+              "https://dl-cdn.alpinelinux.org/alpine/v3.22/main" \
+              "https://dl-cdn.alpinelinux.org/alpine/v3.22/community" \
+              > /etc/apk/repositories
+              apk update
+              apk add --no-cache abuild alpine-conf syslinux xorriso squashfs-tools grub mtools git fakeroot
+              mkdir -p /root/.abuild
+              export ABUILD_USERDIR=/root/.abuild
+              export PACKAGER="AlpCraft CI <ci@alpcraft.invalid>"
+              abuild-keygen -n -b 2048
+              export PACKAGER_PRIVKEY=/root/.abuild/ci@alpcraft.invalid.rsa
+              [ -s "$PACKAGER_PRIVKEY" ]
+              [ -s "$PACKAGER_PRIVKEY.pub" ]
+              chmod 0600 "$PACKAGER_PRIVKEY" "$PACKAGER_PRIVKEY.pub"
+              export ALPCRAFT_SOURCE_DIR=/src
+              ALPINE_VERSION=3.22 ARCH=x86_64 OUTDIR=/src/out WORKDIR=/tmp/alpcraft-build sh image/build-iso.sh
+              set -- /src/out/*.iso
+              [ -s "$1" ]
+              sha256sum "$1"
+              ls -lh /src/out
+            '
+      - name: Upload short-lived test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpcraft-iso-prototype
+          path: out/*
+          if-no-files-found: error
+          retention-days: 5
