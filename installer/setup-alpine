@@ -1,7 +1,7 @@
 #!/bin/sh
 # AlpCraft-branded entry point that preserves and delegates to Alpine's installer.
-# The system image build renames the packaged official command to
-# /sbin/setup-alpine.alpine and installs this script as /sbin/setup-alpine.
+# The custom ISO exposes this as /usr/local/sbin/setup-alpine (first in the
+# interactive shell PATH) and leaves Alpine's packaged /sbin/setup-alpine intact.
 set -eu
 
 fail() { printf 'AlpCraft installer: %s\n' "$*" >&2; exit 1; }
@@ -16,14 +16,25 @@ command -v "$DIALOG" >/dev/null 2>&1 || fail "dialog is required; include it in 
 
 BASE_INSTALLER=${ALPCRAFT_BASE_INSTALLER:-}
 if [ -z "$BASE_INSTALLER" ]; then
-  for candidate in /sbin/setup-alpine.alpine /usr/sbin/setup-alpine.alpine; do
+  for candidate in /sbin/setup-alpine.alpine /usr/sbin/setup-alpine.alpine /sbin/setup-alpine; do
+    [ -x "$candidate" ] || continue
+    # When AlpCraft is itself invoked from /sbin, don't recurse into itself.
+    self_path=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+    candidate_path=$(readlink -f "$candidate" 2>/dev/null || printf '%s' "$candidate")
+    [ "$self_path" = "$candidate_path" ] && continue
+    BASE_INSTALLER=$candidate
+    break
+  done
+fi
+if [ -z "$BASE_INSTALLER" ]; then
+  for candidate in /usr/sbin/setup-alpine.alpine; do
     if [ -x "$candidate" ]; then
       BASE_INSTALLER=$candidate
       break
     fi
   done
 fi
-[ -n "$BASE_INSTALLER" ] && [ -x "$BASE_INSTALLER" ] || fail "The original Alpine installer is missing. AlpCraft keeps it as setup-alpine.alpine; refusing to guess or recurse."
+[ -n "$BASE_INSTALLER" ] && [ -x "$BASE_INSTALLER" ] || fail "The original Alpine installer is missing; refusing to guess or recurse."
 
 if [ "${ALPCRAFT_TEST_MODE:-0}" != 1 ] && [ ! -r /etc/alpine-release ]; then
   fail "This installer must run from an Alpine-based live image."
@@ -31,7 +42,7 @@ fi
 
 message="Welcome to AlpCraft. The next screens use Alpine's tested tools for keyboard, network, account, disk layout, encryption, and bootloader setup. Disk changes happen only after Alpine shows its own confirmation.
 
-After installation and reboot, run setup-alpcraft to optionally add the AlpCraft Xfce desktop or configure your first Minecraft server.
+This prototype currently installs the Alpine base system only. Optional desktop and first-server setup on the installed disk are still being integrated; do not run them from the temporary live session.
 
 Continue to Alpine's guided system installer?"
 if ! "$DIALOG" --colors --no-shadow \
