@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+
+name="AlpCraft Minecraft server"
+description="Minecraft Java server managed by AlpCraft"
+
+: "${SERVER_DIR:=/var/lib/alpcraft}"
+: "${SERVER_JAR:=/var/lib/alpcraft/server.jar}"
+: "${MIN_RAM:=1G}"
+: "${MAX_RAM:=2G}"
+
+command="/usr/bin/java"
+command_args="-Xms${MIN_RAM} -Xmx${MAX_RAM} -jar ${SERVER_JAR} nogui"
+command_user="alpcraft:alpcraft"
+directory="${SERVER_DIR}"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/alpcraft/server.log"
+error_log="/var/log/alpcraft/server-error.log"
+
+depend() {
+	need net
+}
+
+start_pre() {
+	if [ ! -r "${SERVER_JAR}" ]; then
+		eerror "Server JAR is missing or unreadable: ${SERVER_JAR}"
+		return 1
+	fi
+	if [ ! -d "${SERVER_DIR}" ]; then
+		eerror "Server directory does not exist: ${SERVER_DIR}"
+		return 1
+	fi
+	if [ ! -d /var/log/alpcraft ]; then
+		checkpath --directory --owner alpcraft:alpcraft --mode 0750 /var/log/alpcraft || return 1
+	fi
+}
