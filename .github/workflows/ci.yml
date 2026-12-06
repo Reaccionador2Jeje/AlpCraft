@@ -1,0 +1,32 @@
+name: AlpCraft checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+      - name: Check shell syntax
+        run: |
+          sh -n scripts/setup-server.sh
+          sh -n openrc/alpcraft
+          sh -n tests/test-eula-gate.sh
+      - name: Lint shell scripts
+        run: shellcheck scripts/setup-server.sh openrc/alpcraft tests/test-eula-gate.sh
+      - name: Test EULA refusal on Alpine
+        run: |
+          docker run --rm --volume "$PWD:/src:ro" --workdir /src alpine:3.22 sh -ec '
+            apk add --no-cache grep
+            sh tests/test-eula-gate.sh
+          '
