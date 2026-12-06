@@ -6,6 +6,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 
 ## Current prototype
 
+- First-boot, full-screen block-themed TUI with optional Xfce and optional first-server setup (prototype; run after stock `setup-alpine` on the installed system).
 - Guided setup script for a server JAR you already have.
 - OpenRC service definition, matching Alpine's init system.
 - Dedicated unprivileged `alpcraft` account and configurable memory limits.
@@ -43,7 +44,7 @@ Manager: `/usr/local/bin/alpcraft`
 
 ## Project status
 
-This is an experimental bootstrap, not a hardened public hosting platform. There is no web panel, firewall automation, multi-server management, image builder, installer, or release ISO yet. See [the roadmap](docs/ROADMAP.md) and [architecture notes](docs/ARCHITECTURE.md).
+The TUI is an experimental first-boot companion, not yet wired into a custom ISO or stock `setup-alpine`. It must run on the installed system so optional packages reach the right disk. This is not a hardened public hosting platform; there is no web panel, firewall automation, multi-server management, image builder, or release ISO yet. See [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), and [architecture notes](docs/ARCHITECTURE.md).
 
 ## Contributing
 
