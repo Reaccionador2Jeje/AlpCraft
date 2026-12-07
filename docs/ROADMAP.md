@@ -39,7 +39,9 @@
 - [ ] Build and test a minimal bootable image in CI.
 - [ ] Publish checksums, signatures, upgrade guidance, and recovery instructions.
 
-## AlpCraft Companion mod (prototype)
+## AlpCraft Companion mod (prototype) — PAUSED
+
+Development is paused at the user's request while priority shifts to testing and improving the AlpCraft operating system. Do not treat unchecked mod validation tasks as actively in progress.
 
 - [x] Prototype a server-side Fabric 1.21.1 mod with original AlpCraft control blocks, creative inventory entries, and an operator kit command.
 - [x] Prototype a separate Bedrock behavior/resource add-on with matching Creative blocks and native allowlist controls.

@@ -38,4 +38,45 @@ ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
   [ "$apkovl" = genapkovl-alpcraft.sh ]
 ' sh "$repo"
 
-echo 'AlpCraft image profile and live overlay checks passed.'
+# Simulate mkimage's lexical plugin loading order. The AlpCraft profile must load
+# after Alpine's base/standard plugins so our lean kernel section wins.
+plugin_dir="$tmpdir/plugins"
+mkdir -p "$plugin_dir"
+cp "$repo/image/mkimg.alpcraft.sh" "$plugin_dir/mkimg.zz-alpcraft.sh"
+cat > "$plugin_dir/mkimg.base.sh" <<'EOF_BASE_PLUGIN'
+profile_base() {
+  apks='alpine-base apk-cron busybox chrony dhcpcd doas e2fsprogs kbd-bkeymaps network-extras openntpd openssl openssh tzdata wget tiny-cloud-alpine'
+  kernel_flavors='lts'
+  kernel_addons=''
+  modloop_addons=''
+  initfs_features='base'
+  kernel_cmdline='quiet'
+}
+section_kernels() {
+  _pkgs="linux-$kernel_flavors linux-firmware wireless-regdb $modloop_addons"
+  build_section kernel "$ARCH" "$kernel_flavors" test-id $_pkgs
+}
+EOF_BASE_PLUGIN
+ALPCRAFT_SOURCE_DIR="$repo" PLUGIN_DIR="$plugin_dir" TRACE_FILE="$tmpdir/plugin-trace" sh -ec '
+  checksum() { cat >/dev/null; printf test-id; }
+  apk() { printf "%s\n" "$*"; }
+  build_section() {
+    printf "%s\n" "$*" >> "$TRACE_FILE"
+    case "$*" in *linux-firmware*) echo "linux-firmware leaked into the minimal kernel profile" >&2; exit 1;; esac
+  }
+  for plugin in "$PLUGIN_DIR"/mkimg.*.sh; do . "$plugin"; done
+  profile_alpcraft
+  section_kernels
+  grep -q "alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs" <<EOF_APKS
+$apks
+EOF_APKS
+  grep -q "linux-lts wireless-regdb" "$TRACE_FILE"
+  ! grep -q linux-firmware "$TRACE_FILE"
+' 
+
+# The ISO builder must copy its profile under a lexically-last plugin name and
+# invoke mkimage with the plugin directory as its working directory.
+grep -q 'mkimg.zz-alpcraft.sh' "$repo/image/build-iso.sh"
+grep -q 'cd "$APORTS_DIR/scripts"' "$repo/image/build-iso.sh"
+
+echo 'AlpCraft image profile, plugin order, and live overlay checks passed.'

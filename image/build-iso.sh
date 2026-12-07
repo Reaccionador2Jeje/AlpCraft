@@ -44,8 +44,14 @@ if [ -z "$APORTS_DIR" ]; then
     https://github.com/alpinelinux/aports.git "$APORTS_DIR"
 fi
 [ -x "$APORTS_DIR/scripts/mkimage.sh" ] || fail "APORTS_DIR must contain Alpine's scripts/mkimage.sh."
+# Normalize paths because the mkimage invocation runs from the plugins directory.
+APORTS_DIR=$(CDPATH='' cd -- "$APORTS_DIR" && pwd)
+OUTDIR=$(CDPATH='' cd -- "$OUTDIR" && pwd)
+WORKDIR=$(CDPATH='' cd -- "$WORKDIR" && pwd)
 
-cp "$repo_root/image/mkimg.alpcraft.sh" "$APORTS_DIR/scripts/mkimg.alpcraft.sh"
+# Alpine loads mkimg plugins in lexical order; load the AlpCraft overrides last,
+# otherwise mkimg.base.sh re-adds linux-firmware and defeats the lean profile.
+cp "$repo_root/image/mkimg.alpcraft.sh" "$APORTS_DIR/scripts/mkimg.zz-alpcraft.sh"
 cp "$repo_root/image/genapkovl-alpcraft.sh" "$APORTS_DIR/scripts/genapkovl-alpcraft.sh"
 chmod 0644 "$APORTS_DIR/scripts/mkimg.alpcraft.sh"
 chmod 0755 "$APORTS_DIR/scripts/genapkovl-alpcraft.sh"
@@ -54,15 +60,21 @@ export ALPCRAFT_SOURCE_DIR="$repo_root"
 repository_base="https://dl-cdn.alpinelinux.org/alpine/v${ALPINE_VERSION#v}"
 # Keep the original mkimage profile and native setup-alpine package intact.
 # This profile adds AlpCraft's full-screen entry point as /usr/local/sbin/setup-alpine.
-sh "$APORTS_DIR/scripts/mkimage.sh" \
-  --tag "$ALPINE_VERSION" \
-  --arch "$ARCH" \
-  --profile alpcraft \
-  --outdir "$OUTDIR" \
-  --workdir "$WORKDIR/cache" \
-  --repository "$repository_base/main" \
-  --repository "$repository_base/community" \
-  --checksum
+# Run from the plugin directory: mkimg.base.sh resolves apkovl by checking both
+# $PWD/$apkovl and the plugin script directory. This also makes the overlay
+# checksum and execution use the same checked-in generator.
+(
+  cd "$APORTS_DIR/scripts"
+  sh ./mkimage.sh \
+    --tag "$ALPINE_VERSION" \
+    --arch "$ARCH" \
+    --profile alpcraft \
+    --outdir "$OUTDIR" \
+    --workdir "$WORKDIR/cache" \
+    --repository "$repository_base/main" \
+    --repository "$repository_base/community" \
+    --checksum
+)
 
 printf '\nISO build finished. Inspect the image and test it in disposable UEFI and BIOS VMs before distributing.\n'
 printf 'Output directory: %s\n' "$OUTDIR"

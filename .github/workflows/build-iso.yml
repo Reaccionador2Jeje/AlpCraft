@@ -43,6 +43,12 @@ jobs:
               chmod 0600 "$PACKAGER_PRIVKEY" "$PACKAGER_PRIVKEY.pub"
               export ALPCRAFT_SOURCE_DIR=/src
               ALPINE_VERSION=3.22 ARCH=x86_64 OUTDIR=/src/out WORKDIR=/tmp/alpcraft-build sh image/build-iso.sh
+              overlay=$(find /tmp/alpcraft-build -type f -name alpcraft.apkovl.tar.gz -print -quit)
+              [ -n "$overlay" ] && [ -s "$overlay" ]
+              mkdir -p /tmp/alpcraft-overlay-check
+              tar -xzf "$overlay" -C /tmp/alpcraft-overlay-check
+              test -x /tmp/alpcraft-overlay-check/usr/local/sbin/setup-alpine
+              grep -q 'Run setup-alpine for the AlpCraft full-screen installer' /tmp/alpcraft-overlay-check/etc/motd
               set -- /src/out/*.iso
               [ -s "$1" ]
               sha256sum "$1"

@@ -15,7 +15,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 - Explicit EULA confirmation; the script never silently accepts it.
 - No bundled Minecraft server JAR, proprietary assets, or unofficial downloads.
 - **AlpCraft Virtual** prototype: run Java in a portable Alpine container or Bedrock Dedicated Server in its own Ubuntu container with Docker/Podman instead of installing the AlpCraft distro. Both bind to loopback by default; firewall/router actions are explicit host-side operations. See [virtual runtime guide](virtual/README.md).
-- First prototype of **AlpCraft Companion** in separate server-side Java/Fabric and Bedrock behavior/resource-pack versions. Both include three original free-to-place control blocks; Java's suite is in the Functional creative tab and supports operator `/alpcraft kit <player>`. Java build passed in CI; real in-game testing remains pending. Bedrock has a separate portable Ubuntu BDS container, not an Alpine OpenRC service.
+- **AlpCraft Companion mod development is paused** while the OS prototype gets priority. Its Java build and Bedrock package checks passed CI; actual game testing remains pending. Bedrock hosting is a separate Ubuntu BDS container, not an Alpine OpenRC service.
 
 ## Try the prototype on Alpine Linux
 
