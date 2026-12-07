@@ -77,7 +77,10 @@ EOF_APKS
 # The ISO builder must copy its profile under a lexically-last plugin name and
 # invoke mkimage with the plugin directory as its working directory.
 grep -q 'mkimg.zz-alpcraft.sh' "$repo/image/build-iso.sh"
-! grep -q 'scripts/mkimg.alpcraft.sh' "$repo/image/build-iso.sh"
+if grep -q 'scripts/mkimg.alpcraft.sh' "$repo/image/build-iso.sh"; then
+  echo 'ISO builder still references the stale AlpCraft plugin path.' >&2
+  exit 1
+fi
 grep -Fq "cd \"\$APORTS_DIR/scripts\"" "$repo/image/build-iso.sh"
 
 echo 'AlpCraft image profile, plugin order, and live overlay checks passed.'
