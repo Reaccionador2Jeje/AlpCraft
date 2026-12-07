@@ -42,18 +42,32 @@ jobs:
               [ -s "$PACKAGER_PRIVKEY.pub" ]
               chmod 0600 "$PACKAGER_PRIVKEY" "$PACKAGER_PRIVKEY.pub"
               export ALPCRAFT_SOURCE_DIR=/src
-              ALPINE_VERSION=3.22 ARCH=x86_64 OUTDIR=/src/out WORKDIR=/tmp/alpcraft-build sh image/build-iso.sh
+              ALPINE_VERSION=3.22 ARCH=x86_64 OUTDIR=/src/out WORKDIR=/tmp/alpcraft-build sh image/build-iso.sh > /tmp/alpcraft-build.log 2>&1
+              cat /tmp/alpcraft-build.log
+              grep -E "mkimage-x86_64: --> kernel .*linux-lts wireless-regdb" /tmp/alpcraft-build.log
+              if grep -E "mkimage-x86_64: --> kernel .*linux-firmware" /tmp/alpcraft-build.log; then
+                echo "AlpCraft kernel section unexpectedly includes linux-firmware." >&2
+                exit 1
+              fi
               overlay=$(find /tmp/alpcraft-build -type f -name alpcraft.apkovl.tar.gz -print -quit)
               [ -n "$overlay" ] && [ -s "$overlay" ]
               mkdir -p /tmp/alpcraft-overlay-check
               tar -xzf "$overlay" -C /tmp/alpcraft-overlay-check
               test -x /tmp/alpcraft-overlay-check/usr/local/sbin/setup-alpine
-              grep -q 'Run setup-alpine for the AlpCraft full-screen installer' /tmp/alpcraft-overlay-check/etc/motd
+              grep -q "ALPCRAFT // LIVE INSTALLER" /tmp/alpcraft-overlay-check/etc/motd
+              grep -q "Run setup-alpine for the AlpCraft full-screen installer" /tmp/alpcraft-overlay-check/etc/motd
               set -- /src/out/*.iso
               [ -s "$1" ]
               sha256sum "$1"
               ls -lh /src/out
             '
+      - name: Upload test ISO and checksums for diagnosis
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpcraft-iso-prototype
+          path: out/*
+          if-no-files-found: error
+          retention-days: 5
       - name: Boot ISO in headless QEMU
         run: |
           sudo apt-get update
@@ -78,10 +92,3 @@ jobs:
           fi
           grep -E 'Linux version|Alpine Linux' /tmp/alpcraft-serial.log
           sha256sum "$iso"
-      - name: Upload short-lived test build
-        uses: actions/upload-artifact@v4
-        with:
-          name: alpcraft-iso-prototype
-          path: out/*
-          if-no-files-found: error
-          retention-days: 5
