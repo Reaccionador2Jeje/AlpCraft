@@ -17,7 +17,12 @@ DATA = ROOT / "data"
 IMAGE = "alpcraft-virtual:local"
 CONTAINER = "alpcraft-virtual"
 JAVA_PORT = 25565
+BEDROCK_PORT = 19132
 REQUEST_FILE = DATA / "alpcraft-network-request.json"
+NETWORK_PROFILES = {
+    "java": {"port": JAVA_PORT, "protocol": "tcp", "container": CONTAINER},
+    "bedrock": {"port": BEDROCK_PORT, "protocol": "tcp", "container": "alpcraft-bedrock"},
+}
 
 
 def fail(message: str, code: int = 2) -> None:
@@ -172,10 +177,17 @@ def logs(args: argparse.Namespace) -> None:
 
 
 def network_plan(args: argparse.Namespace) -> None:
-    print("Network plan — Java server only (Bedrock Dedicated Server is not hosted by this runtime yet)")
-    print("Game port: TCP 25565; private default bind: 127.0.0.1 (local computer only)")
-    print("For LAN play, bind the server to an intentional LAN address; for internet play, you also need a router mapping and host firewall rule.")
+    profile = NETWORK_PROFILES[args.profile]
+    if args.profile == "bedrock":
+        print("Network plan — Bedrock Dedicated Server (separate Ubuntu container)")
+    else:
+        print("Network plan — Minecraft Java server")
+    print(f"Game port: {profile['protocol'].upper()} {profile['port']}; private default bind: 127.0.0.1 (local computer only)")
+    print("For LAN play, use the host's LAN IP and allow this protocol/port on the host firewall.")
+    print("For internet play, you also need a router mapping to the host's LAN IP and a host firewall rule; public IP/CGNAT may affect reachability.")
     print("No network setting is changed by this plan command.")
+    if args.profile == "bedrock":
+        print("The companion add-on disables/enables the server allowlist; it cannot open the host or router port by itself.")
 
 
 def lan_ip() -> str:
@@ -219,24 +231,28 @@ def firewall_change(action: str, port: int, protocol: str) -> bool:
     return False
 
 
-def container_host_ips(engine: str) -> set[str]:
-    result = run([engine, "inspect", "--format", "{{json .HostConfig.PortBindings}}", CONTAINER], check=False, capture=True)
+def container_host_ips(engine_name: str, profile: str = "java") -> set[str]:
+    settings = NETWORK_PROFILES[profile]
+    container = settings["container"]
+    port_key = f"{settings['port']}/{settings['protocol']}"
+    result = run([engine_name, "inspect", "--format", "{{json .HostConfig.PortBindings}}", container], check=False, capture=True)
     if result.returncode:
         return set()
     try:
         bindings = json.loads(result.stdout)
-        entries = bindings.get("25565/tcp") or []
+        entries = bindings.get(port_key) or []
         return {str(item.get("HostIp", "")) for item in entries if isinstance(item, dict)}
     except (json.JSONDecodeError, AttributeError):
         return set()
 
 
-def has_non_loopback_game_binding() -> bool:
-    engine = runtime()
-    state = run([engine, "inspect", "--format", "{{.State.Running}}", CONTAINER], check=False, capture=True)
+def has_non_loopback_game_binding(profile: str = "java") -> bool:
+    engine_name = runtime()
+    container = NETWORK_PROFILES[profile]["container"]
+    state = run([engine_name, "inspect", "--format", "{{.State.Running}}", container], check=False, capture=True)
     if state.returncode or state.stdout.strip() != "true":
         return False
-    for host_ip in container_host_ips(engine):
+    for host_ip in container_host_ips(engine_name, profile):
         if host_ip in ("", "0.0.0.0"):
             return True
         try:
@@ -249,36 +265,25 @@ def has_non_loopback_game_binding() -> bool:
 
 def network_apply(args: argparse.Namespace) -> None:
     profile = args.profile
+    settings = NETWORK_PROFILES[profile]
+    port, protocol = settings["port"], settings["protocol"]
     if args.action == "plan":
-        if profile == "bedrock":
-            fail("Bedrock Dedicated Server is a separate runtime and is not managed by AlpCraft Virtual yet.")
         network_plan(args)
         return
     if args.action == "pending":
-        if not REQUEST_FILE.is_file():
-            print("No pending in-game host network request.")
-            return
-        try:
-            request = json.loads(REQUEST_FILE.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            fail("Pending request file is unreadable/invalid. Refusing to act on it.")
-        if not isinstance(request, dict) or request.get("request") != "open-java-port" or request.get("port") != JAVA_PORT or request.get("protocol") != "tcp" or not isinstance(request.get("created_utc"), str):
-            fail("Pending request is not the expected fixed Java TCP 25565 request. Refusing to act.")
-        print(f"Pending request: open Java TCP 25565 (created {request['created_utc']}). No changes applied.")
-        print("Review it and, if you approve, use: network approve java --firewall --router-upnp")
+        network_pending(args)
         return
-    if profile != "java":
-        fail("Only the Java profile is supported by the current virtual runtime. Bedrock needs its own server runtime.")
-    port, protocol = JAVA_PORT, "tcp"
     approved_request = args.action == "approve"
+    if approved_request and profile != "java":
+        fail("Bedrock add-on cannot stage a host request file. After starting Bedrock publicly bound, use network open bedrock on the host.")
     action = "open" if approved_request else args.action
     if action == "close":
-        fail("Automatic close is disabled so AlpCraft cannot remove a firewall/router rule you created elsewhere. Remove only the specific AlpCraft rule/mapping in your host firewall/router UI; UPnP leases created by AlpCraft expire after one hour.")
-    if action == "open" and not has_non_loopback_game_binding():
-        fail("The Java server container must be running with a non-loopback TCP 25565 host binding before opening firewall/router access.")
+        fail("Automatic close is disabled so AlpCraft cannot remove a pre-existing firewall/router rule. Remove only the AlpCraft-created rule in your host/router UI; UPnP mappings requested by AlpCraft are leased for one hour.")
+    if action == "open" and not has_non_loopback_game_binding(profile):
+        fail(f"The {profile} server container must be running with a non-loopback {protocol.upper()} {port} host binding before opening firewall/router access.")
     if approved_request:
         if not REQUEST_FILE.is_file():
-            fail("No pending in-game host network request to approve.")
+            fail("No pending Java in-game host network request to approve.")
         try:
             request = json.loads(REQUEST_FILE.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -292,21 +297,19 @@ def network_apply(args: argparse.Namespace) -> None:
             fail("Pending request timestamp is invalid. Refusing to act on it.")
         if age < datetime.timedelta(0) or age > datetime.timedelta(minutes=15):
             fail("Pending request is older than 15 minutes or has a future timestamp. Ask the operator to create a fresh request.")
-        if not args.firewall and not args.router_upnp:
-            fail("Choose --firewall and/or --router-upnp; approval without a selected action changes nothing.")
     if not args.firewall and not args.router_upnp:
         fail("No host/router target selected. Choose --firewall and/or --router-upnp; nothing changed.")
     print(f"Requested action: {action} {profile} host port {port}/{protocol}.")
-    print("This changes reachability of the Minecraft server. Only do this on a host and router you administer.")
+    print("This changes reachability of the Minecraft server. Only do this on a host and network you administer.")
     upnpc = shutil.which("upnpc") if args.router_upnp else None
     if args.router_upnp and not upnpc:
         fail("UPnP was requested but miniupnpc's upnpc command is not installed; router not changed.")
     if args.firewall:
-        expected = f"{action.upper()} {port}/{protocol}"
+        expected = f"OPEN {port}/{protocol}"
         if input(f"Type {expected} to change the active host firewall rule: ").strip() != expected:
             fail("Firewall action not confirmed; nothing changed.")
     if args.router_upnp:
-        expected = f"{action.upper()} ROUTER {port}/{protocol}"
+        expected = f"OPEN ROUTER {port}/{protocol}"
         if input(f"Type {expected} to change the router via UPnP: ").strip() != expected:
             fail("Router action not confirmed; no UPnP request sent.")
     router_changed = False
@@ -315,29 +318,29 @@ def network_apply(args: argparse.Namespace) -> None:
         router_changed = True
     if args.firewall:
         try:
-            firewall_applied = firewall_change(action, port, protocol)
+            firewall_applied = firewall_change("open", port, protocol)
         except SystemExit:
-            if router_changed and action == "open":
+            if router_changed:
                 run([upnpc, "-d", str(port), protocol.upper()], check=False)
                 print("Firewall step failed; attempted to roll back the UPnP mapping.", file=sys.stderr)
             raise
         if not firewall_applied:
-            if router_changed and action == "open":
+            if router_changed:
                 run([upnpc, "-d", str(port), protocol.upper()], check=False)
                 print("No supported active firewall was changed; attempted to roll back the UPnP mapping.", file=sys.stderr)
-            fail("Host firewall action was not applied; request remains pending for review.")
+            fail("Host firewall action was not applied; pending request remains for review.")
     if approved_request:
         REQUEST_FILE.unlink(missing_ok=True)
-        print("Approved in-game request processed and removed from the shared server data folder.")
-    if action == "open":
-        print("Requested rules applied where supported. Verify router/firewall status independently; this does not prove the port is reachable from the internet.")
-    else:
-        print("Requested rules removed where supported. Verify any manually-created router/firewall rules separately.")
+        print("Approved Java in-game request processed and removed from the shared server data folder.")
+    print("Requested rules applied where supported. Verify host/router status and external reachability; success here does not prove the server is internet-accessible.")
 
 
 def network_pending(args: argparse.Namespace) -> None:
+    if args.profile == "bedrock":
+        print("Bedrock block interactions cannot safely create host filesystem requests. Current Bedrock NetherNet uses TCP 19132 for the connection handshake and outbound UDP for gameplay. To enable external play, start Bedrock with a non-loopback bind, then run: alpcraft-virtual network open bedrock --firewall --router-upnp")
+        return
     if not REQUEST_FILE.is_file():
-        print("No pending in-game host network request.")
+        print("No pending in-game Java host network request.")
         return
     try:
         request = json.loads(REQUEST_FILE.read_text(encoding="utf-8"))
@@ -378,7 +381,7 @@ def make_parser() -> argparse.ArgumentParser:
     for name, func in (("status", status), ("stop", stop), ("logs", logs)):
         p = sub.add_parser(name)
         p.set_defaults(func=func)
-    p = sub.add_parser("network", help="safely plan or apply Java port rules")
+    p = sub.add_parser("network", help="plan or request explicit host/router rules for Java TCP or Bedrock UDP")
     p.add_argument("action", choices=("plan", "pending", "approve", "open", "close"))
     p.add_argument("profile", choices=("java", "bedrock"))
     p.add_argument("--firewall", action="store_true", help="explicitly request a host firewall change")

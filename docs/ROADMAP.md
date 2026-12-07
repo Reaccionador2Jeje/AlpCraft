@@ -48,6 +48,7 @@
 - [ ] Validate the Bedrock pack in a game/BDS and test interactions on disposable servers.
 - [ ] Add a guided in-game configuration screen and clearer server status.
 - [x] Keep host lifecycle and network exposure explicit: in-game requests are fixed to Java TCP 25565 and require an out-of-game host approval; no silent router/firewall change.
-- [ ] Add separate Bedrock Dedicated Server runtime and its UDP port profile; do not route Bedrock requests through Java's port rules.
+- [x] Prototype separate Ubuntu-container Bedrock Dedicated Server runtime from a user-supplied official ZIP, install/activate companion packs, and add current NetherNet TCP 19132 host/router rules (outbound UDP remains the normal default).
+- [ ] Verify Bedrock Dedicated Server startup/add-on interactions in-game and test LAN/internet joining across supported clients.
 
 Milestones are goals, not promises. There is no tested public release ISO or mod JAR yet.

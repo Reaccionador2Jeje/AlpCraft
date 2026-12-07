@@ -22,9 +22,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
-      - name: Validate portable CLI and opt-in network safeguards
+      - name: Validate portable runtimes, pack setup, and network safeguards
         run: python3 -m unittest discover -s virtual -p 'test_*.py' -v
       - name: Check shell syntax
-        run: sh -n virtual/entrypoint.sh
-      - name: Build the AlpCraft Alpine runtime image
+        run: sh -n virtual/entrypoint.sh && sh -n virtual/bedrock/entrypoint.sh
+      - name: Build the AlpCraft Java Alpine runtime image
         run: docker build --tag alpcraft-virtual:ci virtual
+      - name: Smoke-build Bedrock Ubuntu image with a CI-only placeholder binary
+        run: |
+          mkdir -p virtual/bedrock/runtime
+          printf '#!/bin/sh\nexit 0\n' > virtual/bedrock/runtime/bedrock_server
+          chmod 0755 virtual/bedrock/runtime/bedrock_server
+          docker build --tag alpcraft-bedrock:ci virtual/bedrock

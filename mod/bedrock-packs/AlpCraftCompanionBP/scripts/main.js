@@ -28,7 +28,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
     blockComponentRegistry,
     "alpcraft:public_beacon",
     "allowlist off",
-    "Allowlist disabled. Anyone able to reach this server may try to join."
+    "Allowlist disabled. Anyone able to reach this server may try to join; host/router TCP 19132 still needs setup."
   );
   blockComponentRegistry.registerCustomComponent("alpcraft:command_console", {
     onPlayerInteract(event) {
@@ -40,6 +40,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
       player.sendMessage("§f/allowlist add <Gamertag>");
       player.sendMessage("§f/allowlist remove <Gamertag>");
       player.sendMessage("§f/function alpcraft/kit  §7gives the free block set (cheats/operator required)");
+      player.sendMessage("§6Internet play also needs host/router TCP 19132; gameplay uses outbound UDP. On the host: alpcraft-virtual network open bedrock --firewall --router-upnp");
     }
   });
 });

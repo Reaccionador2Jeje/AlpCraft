@@ -13,7 +13,7 @@ A server-side Fabric mod companion for AlpCraft. It adds an in-world control sui
 - Every control action and command requires operator permission level 2. Invite and revoke delegate to Minecraft's own whitelist commands rather than maintaining a second access-control list.
 - Original small voxel-style block textures are included; the project does not use Minecraft's official artwork.
 
-This is an initial functional prototype, not yet a polished menu or complete server-management suite. The Java edition targets **Minecraft Java 1.21.1**, Fabric Loader, Fabric API, and Java 21. Install it on the server; players do not need the mod to join. The separate Bedrock add-on targets Bedrock 1.21.80+ and is a behavior/resource pack, not a Java mod; Bedrock's official dedicated server is not yet integrated into AlpCraft's Alpine host service.
+This is an initial functional prototype, not yet a polished menu or complete server-management suite. The Java edition targets **Minecraft Java 1.21.1**, Fabric Loader, Fabric API, and Java 21. Install it on the server; players do not need the mod to join. The separate Bedrock add-on targets Bedrock 1.21.80+ and is a behavior/resource pack, not a Java mod. Portable Bedrock hosting is implemented as a separate Ubuntu BDS container; it is not the Java mod or the Alpine OpenRC service.
 
 ## Build
 
@@ -27,7 +27,7 @@ The distributable JAR is created under `build/libs/`. A CI workflow builds the m
 
 The mod controls Minecraft's whitelist only. **Public mode does not publish the server to the internet.** Router/firewall changes and process lifecycle belong to the host supervisor, not the game mod. The new [AlpCraft Virtual host CLI](../virtual/README.md) can run the Java server without installing the AlpCraft distro and can request selected firewall/UPnP changes after local confirmation. Private mode is the recommended default; keep online authentication enabled on any server reachable by other people.
 
-The current handoff is a fixed request file in the Virtual runtime's shared `/data` volume—not a general authenticated network API. It supports only the Java port profile and only works when using AlpCraft Virtual. Native AlpCraft installations and Bedrock still require their host-side setup; extending the control plane safely is future work. In-game block use never silently changes router or host-firewall state.
+The Java handoff is a fixed request file in Virtual's shared `/data` volume, not a general authenticated network API. Bedrock add-on scripts cannot safely access the host filesystem, so the Bedrock blocks change allowlist state only and display the host CLI command for the separate TCP 19132 approval. Native AlpCraft installations also need host-side setup. In-game block use never silently changes router or host-firewall state.
 
 ## Project independence
 

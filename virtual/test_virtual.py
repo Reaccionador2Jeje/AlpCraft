@@ -42,10 +42,27 @@ class VirtualTests(unittest.TestCase):
                 cli.network_action(args)
         firewall.assert_not_called()
 
-    def test_bedrock_is_not_mistaken_for_java_runtime(self):
-        args = cli.make_parser().parse_args(["network", "open", "bedrock", "--firewall"])
-        with self.assertRaises(SystemExit):
+    def test_bedrock_plan_uses_tcp_19132_without_modifying_host(self):
+        args = cli.make_parser().parse_args(["network", "plan", "bedrock"])
+        out = io.StringIO()
+        with redirect_stdout(out), patch("subprocess.run") as run:
             cli.network_action(args)
+        self.assertIn("TCP 19132", out.getvalue())
+        run.assert_not_called()
+
+    def test_bedrock_public_port_uses_current_nethernet_tcp_not_java_port(self):
+        args = cli.make_parser().parse_args(["network", "open", "bedrock", "--firewall"])
+        with patch.object(cli, "has_non_loopback_game_binding", return_value=True), patch("builtins.input", return_value="OPEN 19132/tcp"), patch.object(cli, "firewall_change", return_value=True) as firewall, redirect_stdout(io.StringIO()):
+            cli.network_action(args)
+        firewall.assert_called_once_with("open", 19132, "tcp")
+
+    def test_bedrock_in_game_request_is_not_treated_as_java_approval(self):
+        args = cli.make_parser().parse_args(["network", "pending", "bedrock"])
+        out = io.StringIO()
+        with redirect_stdout(out):
+            cli.network_action(args)
+        self.assertIn("TCP 19132", out.getvalue())
+        self.assertNotIn("approve bedrock", out.getvalue())
 
     def test_non_loopback_bind_requires_explicit_opt_in(self):
         args = cli.make_parser().parse_args(["start", "--bind", "0.0.0.0"])
