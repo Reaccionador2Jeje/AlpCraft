@@ -7,7 +7,8 @@ A server-side Fabric mod companion for AlpCraft. It adds an in-world control sui
 - **AlpCraft Command Console**: right-click for the operator command cheat sheet.
 - **Private Access Anchor**: enables Minecraft's native whitelist.
 - **Public Access Beacon**: disables the whitelist; the block warns that anyone who can reach the server may try to join.
-- **Operator commands**: `/alpcraft private`, `/alpcraft public`, `/alpcraft invite <player>`, `/alpcraft revoke <player>`, `/alpcraft invites`, and `/alpcraft kit <player>` to grant the three control blocks without crafting.
+- **Operator commands**: `/alpcraft private`, `/alpcraft public`, `/alpcraft network request`, `/alpcraft invite <player>`, `/alpcraft revoke <player>`, `/alpcraft invites`, and `/alpcraft kit <player>` to grant the three control blocks without crafting.
+- On AlpCraft Virtual, public mode writes a fixed Java TCP 25565 request into the shared data directory; the host owner can inspect it with `network pending` and apply selected changes only via `network approve java --firewall --router-upnp`, with separate typed confirmations. This does not give the game mod router credentials or host privileges.
 - The three blocks are listed in Java's Functional creative tab at no crafting cost. Operators can also use `/alpcraft kit <player>` to give the suite directly.
 - Every control action and command requires operator permission level 2. Invite and revoke delegate to Minecraft's own whitelist commands rather than maintaining a second access-control list.
 - Original small voxel-style block textures are included; the project does not use Minecraft's official artwork.
@@ -24,9 +25,9 @@ The distributable JAR is created under `build/libs/`. A CI workflow builds the m
 
 ## Important network boundary
 
-The mod controls Minecraft's whitelist only. **Public mode does not publish the server to the internet, configure a router, open a firewall port, or create a DNS address.** Those are host/network tasks and should be configured deliberately. Private mode is the recommended default for playing with friends; invite each account by name. Keep online authentication enabled on any server reachable by other people.
+The mod controls Minecraft's whitelist only. **Public mode does not publish the server to the internet.** Router/firewall changes and process lifecycle belong to the host supervisor, not the game mod. The new [AlpCraft Virtual host CLI](../virtual/README.md) can run the Java server without installing the AlpCraft distro and can request selected firewall/UPnP changes after local confirmation. Private mode is the recommended default; keep online authentication enabled on any server reachable by other people.
 
-The running mod also cannot start or stop its own server process. Use AlpCraft's host-side `alpcraft start|stop|restart` controls for process lifecycle. Planned follow-ups include a guided in-game status/setup screen and additional safe controls, while host networking and lifecycle remain explicit host-side actions.
+The current handoff is a fixed request file in the Virtual runtime's shared `/data` volume—not a general authenticated network API. It supports only the Java port profile and only works when using AlpCraft Virtual. Native AlpCraft installations and Bedrock still require their host-side setup; extending the control plane safely is future work. In-game block use never silently changes router or host-firewall state.
 
 ## Project independence
 

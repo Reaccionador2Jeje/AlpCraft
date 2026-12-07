@@ -24,6 +24,11 @@
 
 ## Milestone 2 — friendly management interface
 
+- [x] Prototype AlpCraft Virtual as an Alpine container so a Java server can run without installing the AlpCraft distro.
+- [x] Add opt-in host firewall and UPnP port actions behind an operator-run CLI with exact typed confirmation.
+- [x] Let the Java mod stage a fixed Java TCP 25565 request in AlpCraft Virtual's shared data volume; host approval remains separate and local.
+- [ ] Extend host approval beyond the narrow shared-volume handoff; no general network API or native-distro integration yet.
+- [ ] Test port rules across Docker/Podman, UFW/firewalld, and supported routers; document limitations.
 - [ ] Evaluate a small local web UI or terminal UI with authentication and a minimal attack surface.
 - [ ] Support multiple isolated server instances and clear per-server resource limits.
 - [ ] Make software/version choices transparent and let the operator supply trusted server artifacts.
@@ -39,8 +44,10 @@
 - [x] Prototype a server-side Fabric 1.21.1 mod with original AlpCraft control blocks, creative inventory entries, and an operator kit command.
 - [x] Prototype a separate Bedrock behavior/resource add-on with matching Creative blocks and native allowlist controls.
 - [x] Add Java operator-only private/public whitelist controls and friend invite/revoke commands.
-- [ ] Pass the Java Fabric/Gradle CI build; validate the Bedrock pack in a game/BDS and test interactions on disposable servers.
+- [x] Pass the Java Fabric/Gradle CI build and static Bedrock pack/package validation.
+- [ ] Validate the Bedrock pack in a game/BDS and test interactions on disposable servers.
 - [ ] Add a guided in-game configuration screen and clearer server status.
-- [ ] Keep host lifecycle and network exposure explicit: stop/start, firewall, router ports, and public address remain host-side tasks.
+- [x] Keep host lifecycle and network exposure explicit: in-game requests are fixed to Java TCP 25565 and require an out-of-game host approval; no silent router/firewall change.
+- [ ] Add separate Bedrock Dedicated Server runtime and its UDP port profile; do not route Bedrock requests through Java's port rules.
 
 Milestones are goals, not promises. There is no tested public release ISO or mod JAR yet.

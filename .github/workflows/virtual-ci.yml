@@ -1,0 +1,30 @@
+name: AlpCraft Virtual runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'virtual/**'
+      - '.github/workflows/virtual-ci.yml'
+  pull_request:
+    paths:
+      - 'virtual/**'
+      - '.github/workflows/virtual-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate portable CLI and opt-in network safeguards
+        run: python3 -m unittest discover -s virtual -p 'test_*.py' -v
+      - name: Check shell syntax
+        run: sh -n virtual/entrypoint.sh
+      - name: Build the AlpCraft Alpine runtime image
+        run: docker build --tag alpcraft-virtual:ci virtual

@@ -2,7 +2,7 @@
 
 **Alpine-based Linux for making Minecraft server hosting easier.**
 
-AlpCraft is an early-stage community distro project. The first milestone is a safe, guided way to set up a Minecraft Java server on Alpine Linux; this repository is **not yet a bootable ISO or finished distribution**.
+AlpCraft is an early-stage community distro project. The first milestone is a safe, guided way to set up a Minecraft Java server on Alpine Linux; the repository has a bootable CI ISO prototype but is **not yet a tested installable release or finished distribution**.
 
 ## Current prototype
 
@@ -14,6 +14,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 - Dedicated unprivileged `alpcraft` account and configurable memory limits.
 - Explicit EULA confirmation; the script never silently accepts it.
 - No bundled Minecraft server JAR, proprietary assets, or unofficial downloads.
+- **AlpCraft Virtual** prototype: run the Java server in a portable Alpine container with Docker/Podman instead of installing the AlpCraft distro. Host networking stays loopback-only by default; firewall/router actions require explicit CLI flags and exact confirmation. See [virtual runtime guide](virtual/README.md).
 - First prototype of **AlpCraft Companion** in separate server-side Java/Fabric and Bedrock behavior/resource-pack versions. Both include three original free-to-place control blocks; Java's suite is in the Functional creative tab and supports operator `/alpcraft kit <player>`. See [mod prototype and boundaries](mod/README.md); Java build and in-game tests remain pending, and Bedrock is a separate add-on not yet integrated with AlpCraft's Alpine host service.
 
 ## Try the prototype on Alpine Linux
@@ -47,7 +48,7 @@ Manager: `/usr/local/bin/alpcraft`
 
 ## Project status
 
-The new installer entry point delegates disk installation to Alpine's preserved native script. A CI ISO prototype has booted to Linux in headless QEMU, but the leaner under-200-MiB target and a full install in disposable BIOS/UEFI VMs still need verification. The optional desktop/server wizard remains a post-install step, not a target-disk customization stage. AlpCraft Companion's first code slice adds whitelist controls; it does not configure router/firewall exposure or start/stop the host process. This is not a hardened public hosting platform. See [installer replacement notes](docs/INSTALLER_REPLACEMENT.md), [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md), and [the mod prototype](mod/README.md).
+The new installer entry point delegates disk installation to Alpine's preserved native script. A CI ISO prototype has booted to Linux in headless QEMU, but the leaner under-200-MiB target and a full install in disposable BIOS/UEFI VMs still need verification. The optional desktop/server wizard remains a post-install step, not a target-disk customization stage. AlpCraft Companion controls the whitelist and can stage a fixed Java port request for the host owner to approve through AlpCraft Virtual; it never gets direct router/firewall privileges. Host start/stop and network changes still require the host CLI. This is not a hardened public hosting platform. See [installer replacement notes](docs/INSTALLER_REPLACEMENT.md), [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md), and [the mod prototype](mod/README.md).
 
 ## Contributing
 
