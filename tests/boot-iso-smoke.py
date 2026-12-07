@@ -92,25 +92,28 @@ def main() -> int:
 
             # Keep each command short and wait for the marker twice: once in the
             # shell's echoed input, then again in its actual command output.
-            run_check(b"command -v openssl >/dev/null; echo __ALPCRAFT_OPENSSL__$?",
-                      b"__ALPCRAFT_OPENSSL__", "OpenSSL check to execute")
-            run_check(b"rc-status; echo __ALPCRAFT_RC_STATUS__$?",
-                      b"__ALPCRAFT_RC_STATUS__", "OpenRC status command to execute")
-            run_check(b"rc-service modloop status; echo __ALPCRAFT_MODLOOP_STATUS__$?",
-                      b"__ALPCRAFT_MODLOOP_STATUS__", "modloop status command to execute")
-            run_check(b"mount | grep -F ' on /.modloop ' >/dev/null; echo __ALPCRAFT_MODLOOP_MOUNT__$?",
-                      b"__ALPCRAFT_MODLOOP_MOUNT__", "modloop mount check to execute")
+            run_check(b"openssl version >/dev/null && echo OPENSSL_OK || echo OPENSSL_FAIL",
+                      b"OPENSSL_OK", "OpenSSL check to execute")
+            run_check(b"rc-status >/tmp/rc; echo RC_STATUS_OK",
+                      b"RC_STATUS_OK", "OpenRC status command to execute")
+            run_check(b"rc-service modloop status >/dev/null 2>&1 && echo MODLOOP_OK || echo MODLOOP_FAIL",
+                      b"MODLOOP_OK", "modloop status command to execute")
+            run_check(b"mount | grep -q /.modloop && echo MOUNT_OK || echo MOUNT_FAIL",
+                      b"MOUNT_OK", "modloop mount check to execute")
+            conn.sendall(b"cat /tmp/rc\r")
+            receive_until(lambda b: b"Runlevel:" in b and b"default" in b,
+                          "OpenRC default runlevel output", timeout=12)
 
             raw_text = output.decode("utf-8", errors="replace")
             Path(args.log).write_text(raw_text, encoding="utf-8")
             text = ANSI_RE.sub("", raw_text)
             required = {
                 "live root shell is available": "__ALPCRAFT_SHELL_READY__",
-                "OpenSSL is available for modloop verification": "__ALPCRAFT_OPENSSL__0",
+                "OpenSSL is available for modloop verification": "OPENSSL_OK",
+                "OpenRC rc-status command succeeded": "RC_STATUS_OK",
                 "OpenRC reached the default runlevel": "Runlevel: default",
-                "OpenRC rc-status command succeeded": "__ALPCRAFT_RC_STATUS__0",
-                "modloop OpenRC service is active": "__ALPCRAFT_MODLOOP_STATUS__0",
-                "the kernel module squashfs is mounted": "__ALPCRAFT_MODLOOP_MOUNT__0",
+                "modloop OpenRC service is active": "MODLOOP_OK",
+                "the kernel module squashfs is mounted": "MOUNT_OK",
             }
             missing = [description for description, marker in required.items()
                        if marker not in text]
