@@ -82,16 +82,24 @@ def main() -> int:
                 conn.sendall(b"\r")
                 receive_until(lambda b: b.endswith(b"# "), "live root shell", timeout=12)
 
-            conn.sendall(
-                b"echo __ALPCRAFT_SHELL_READY__; "
-                b"command -v openssl >/dev/null; echo __ALPCRAFT_OPENSSL__$?; "
-                b"rc-status; echo __ALPCRAFT_RC_STATUS__$?; "
-                b"rc-service modloop status; echo __ALPCRAFT_MODLOOP_STATUS__$?; "
-                b"mount | grep -F ' on /.modloop ' >/dev/null; "
-                b"echo __ALPCRAFT_MODLOOP_MOUNT__$?; echo __ALPCRAFT_SMOKE_DONE__\r"
-            )
-            receive_until(lambda b: b"__ALPCRAFT_SMOKE_DONE__" in b,
-                          "OpenRC and live modloop checks", timeout=30)
+            output.extend(b"\n__ALPCRAFT_SHELL_READY__\n")
+
+            def run_check(command: bytes, marker: bytes, description: str) -> None:
+                before = output.count(marker)
+                conn.sendall(command + b"\r")
+                receive_until(lambda b: b.count(marker) >= before + 2,
+                              description, timeout=12)
+
+            # Keep each command short and wait for the marker twice: once in the
+            # shell's echoed input, then again in its actual command output.
+            run_check(b"command -v openssl >/dev/null; echo __ALPCRAFT_OPENSSL__$?",
+                      b"__ALPCRAFT_OPENSSL__", "OpenSSL check to execute")
+            run_check(b"rc-status; echo __ALPCRAFT_RC_STATUS__$?",
+                      b"__ALPCRAFT_RC_STATUS__", "OpenRC status command to execute")
+            run_check(b"rc-service modloop status; echo __ALPCRAFT_MODLOOP_STATUS__$?",
+                      b"__ALPCRAFT_MODLOOP_STATUS__", "modloop status command to execute")
+            run_check(b"mount | grep -F ' on /.modloop ' >/dev/null; echo __ALPCRAFT_MODLOOP_MOUNT__$?",
+                      b"__ALPCRAFT_MODLOOP_MOUNT__", "modloop mount check to execute")
 
             raw_text = output.decode("utf-8", errors="replace")
             Path(args.log).write_text(raw_text, encoding="utf-8")
