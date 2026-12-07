@@ -8,3 +8,5 @@
 .gradle/
 **/build/
 **/.gradle/
+/virtual/data/
+/virtual/server-config.json

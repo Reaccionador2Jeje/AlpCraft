@@ -2,6 +2,7 @@
 """Run an AlpCraft Java server in a portable Alpine container, without installing AlpCraft OS."""
 from __future__ import annotations
 import argparse
+import datetime
 import json
 import ipaddress
 import os
@@ -47,6 +48,11 @@ def init(args: argparse.Namespace) -> None:
     source = Path(args.jar).expanduser().resolve()
     if not source.is_file() or not os.access(source, os.R_OK):
         fail(f"Cannot read a server JAR at {source}")
+    mod_source = Path(args.mod_jar).expanduser().resolve() if args.mod_jar else None
+    if mod_source and (not mod_source.is_file() or not os.access(mod_source, os.R_OK)):
+        fail(f"Cannot read AlpCraft Companion mod JAR at {mod_source}")
+    if mod_source and mod_source == source:
+        fail("Use different paths for the server launcher JAR and the Fabric mod JAR.")
     if DATA.exists() and any(DATA.iterdir()):
         fail(f"{DATA} is not empty; refusing to overwrite existing world/server data.")
     if args.accept_eula:
@@ -60,6 +66,11 @@ def init(args: argparse.Namespace) -> None:
             fail("EULA not accepted; no server files copied.")
     DATA.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, DATA / "server.jar")
+    if mod_source:
+        mods_dir = DATA / "mods"
+        mods_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(mod_source, mods_dir / "alpcraft-companion.jar")
+        print("Staged AlpCraft Companion at data/mods/alpcraft-companion.jar; ensure the server launcher is a compatible Fabric server.")
     (DATA / "eula.txt").write_text("eula=true\n", encoding="ascii")
     (ROOT / "server-config.json").write_text(json.dumps({"min_ram": args.min_ram, "max_ram": args.max_ram}, indent=2) + "\n")
     print(f"Staged your local JAR and EULA choice in {DATA}. Nothing was downloaded from Minecraft.")
@@ -89,6 +100,8 @@ def build(args: argparse.Namespace) -> str:
 
 def start(args: argparse.Namespace) -> None:
     ensure_eula_and_jar()
+    if hasattr(os, "getuid") and os.getuid() == 0:
+        fail("Do not run the Minecraft server container as host root. Use a regular account with access to Docker/Podman; membership in the Docker group still grants powerful host control.")
     try:
         bind_ip = ipaddress.ip_address(args.bind)
     except ValueError:
@@ -220,6 +233,9 @@ def container_host_ips(engine: str) -> set[str]:
 
 def has_non_loopback_game_binding() -> bool:
     engine = runtime()
+    state = run([engine, "inspect", "--format", "{{.State.Running}}", CONTAINER], check=False, capture=True)
+    if state.returncode or state.stdout.strip() != "true":
+        return False
     for host_ip in container_host_ips(engine):
         if host_ip in ("", "0.0.0.0"):
             return True
@@ -256,6 +272,10 @@ def network_apply(args: argparse.Namespace) -> None:
     port, protocol = JAVA_PORT, "tcp"
     approved_request = args.action == "approve"
     action = "open" if approved_request else args.action
+    if action == "close":
+        fail("Automatic close is disabled so AlpCraft cannot remove a firewall/router rule you created elsewhere. Remove only the specific AlpCraft rule/mapping in your host firewall/router UI; UPnP leases created by AlpCraft expire after one hour.")
+    if action == "open" and not has_non_loopback_game_binding():
+        fail("The Java server container must be running with a non-loopback TCP 25565 host binding before opening firewall/router access.")
     if approved_request:
         if not REQUEST_FILE.is_file():
             fail("No pending in-game host network request to approve.")
@@ -265,10 +285,15 @@ def network_apply(args: argparse.Namespace) -> None:
             fail("Pending request file is unreadable/invalid. Refusing to act on it.")
         if not isinstance(request, dict) or request.get("request") != "open-java-port" or request.get("port") != JAVA_PORT or request.get("protocol") != "tcp":
             fail("Pending request is not the expected fixed Java TCP 25565 request. Refusing to act on it.")
+        try:
+            created = datetime.datetime.fromisoformat(request["created_utc"].replace("Z", "+00:00"))
+            age = datetime.datetime.now(datetime.timezone.utc) - created.astimezone(datetime.timezone.utc)
+        except (KeyError, TypeError, ValueError):
+            fail("Pending request timestamp is invalid. Refusing to act on it.")
+        if age < datetime.timedelta(0) or age > datetime.timedelta(minutes=15):
+            fail("Pending request is older than 15 minutes or has a future timestamp. Ask the operator to create a fresh request.")
         if not args.firewall and not args.router_upnp:
             fail("Choose --firewall and/or --router-upnp; approval without a selected action changes nothing.")
-        if not has_non_loopback_game_binding():
-            fail("The container is not published on a non-loopback host address. Stop it and recreate with --bind 0.0.0.0 --confirm-network-exposure --recreate before approving external access.")
     if not args.firewall and not args.router_upnp:
         fail("No host/router target selected. Choose --firewall and/or --router-upnp; nothing changed.")
     print(f"Requested action: {action} {profile} host port {port}/{protocol}.")
@@ -284,11 +309,10 @@ def network_apply(args: argparse.Namespace) -> None:
         expected = f"{action.upper()} ROUTER {port}/{protocol}"
         if input(f"Type {expected} to change the router via UPnP: ").strip() != expected:
             fail("Router action not confirmed; no UPnP request sent.")
+    router_changed = False
     if args.router_upnp:
-        if action == "open":
-            run([upnpc, "-a", lan_ip(), str(port), str(port), protocol.upper(), "3600"])
-        else:
-            run([upnpc, "-d", str(port), protocol.upper()])
+        run([upnpc, "-a", lan_ip(), str(port), str(port), protocol.upper(), "3600"])
+        router_changed = True
     if args.firewall:
         try:
             firewall_applied = firewall_change(action, port, protocol)
@@ -338,7 +362,8 @@ def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the AlpCraft Java server in an Alpine container without installing AlpCraft OS.")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init", help="stage a local server JAR after explicit EULA acceptance")
-    p.add_argument("--jar", required=True, help="path to a server JAR you already have")
+    p.add_argument("--jar", required=True, help="path to a server JAR you already have (use a Fabric server launcher when installing the mod)")
+    p.add_argument("--mod-jar", help="optional AlpCraft Companion Fabric mod JAR to stage under data/mods/")
     p.add_argument("--min-ram", default="1G")
     p.add_argument("--max-ram", default="2G")
     p.add_argument("--accept-eula", action="store_true", help="still requires typing YES interactively")
