@@ -26,13 +26,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.2'
-      - name: Build mod and remapped JAR
+      - name: Build Java mod and remapped JAR
         working-directory: mod
         run: gradle build
-      - name: Upload development JAR
+      - name: Package Bedrock add-on
+        working-directory: mod
+        run: |
+          sh build-addon.sh
+          python3 tests/validate-bedrock-pack.py
+      - name: Upload Java development JAR
         uses: actions/upload-artifact@v4
         with:
-          name: alpcraft-companion-dev
+          name: alpcraft-companion-java-dev
           path: mod/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 5
+      - name: Upload Bedrock development add-on
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpcraft-companion-bedrock-dev
+          path: mod/build/alpcraft-companion-bedrock.mcaddon
           if-no-files-found: error
           retention-days: 5

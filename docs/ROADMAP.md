@@ -36,9 +36,10 @@
 
 ## AlpCraft Companion mod (prototype)
 
-- [x] Start a server-side Fabric 1.21.1 mod with original AlpCraft control blocks.
-- [x] Add operator-only private/public whitelist controls and friend invite/revoke commands.
-- [ ] Pass the first Fabric/Gradle CI build; test block interactions and commands on a disposable dedicated server.
+- [x] Prototype a server-side Fabric 1.21.1 mod with original AlpCraft control blocks, creative inventory entries, and an operator kit command.
+- [x] Prototype a separate Bedrock behavior/resource add-on with matching Creative blocks and native allowlist controls.
+- [x] Add Java operator-only private/public whitelist controls and friend invite/revoke commands.
+- [ ] Pass the Java Fabric/Gradle CI build; validate the Bedrock pack in a game/BDS and test interactions on disposable servers.
 - [ ] Add a guided in-game configuration screen and clearer server status.
 - [ ] Keep host lifecycle and network exposure explicit: stop/start, firewall, router ports, and public address remain host-side tasks.
 

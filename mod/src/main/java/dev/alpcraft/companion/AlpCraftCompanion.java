@@ -4,12 +4,14 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.command.CommandManager;
@@ -46,6 +48,7 @@ public final class AlpCraftCompanion implements ModInitializer {
     @Override
     public void onInitialize() {
         registerCommands();
+        registerCreativeInventory();
         registerBlockInteractions();
         LOGGER.info("AlpCraft Companion loaded: private/public access controls are ready.");
     }
@@ -68,10 +71,20 @@ public final class AlpCraftCompanion implements ModInitializer {
                                                 "whitelist remove " + StringArgumentType.getString(context, "player")))))
                         .then(CommandManager.literal("invites")
                                 .executes(context -> runVanilla(context.getSource(), "whitelist list")))
+                        .then(CommandManager.literal("kit")
+                                .then(CommandManager.argument("player", StringArgumentType.word())
+                                        .executes(context -> {
+                                            String player = StringArgumentType.getString(context, "player");
+                                            ServerCommandSource source = context.getSource();
+                                            runVanilla(source, "give " + player + " alpcraft_companion:command_console");
+                                            runVanilla(source, "give " + player + " alpcraft_companion:private_anchor");
+                                            runVanilla(source, "give " + player + " alpcraft_companion:public_beacon");
+                                            return 1;
+                                        })))
                         .then(CommandManager.literal("help").executes(context -> {
                             ServerCommandSource source = context.getSource();
                             source.sendFeedback(() -> Text.literal(
-                                    "AlpCraft: /alpcraft private | public | invite <player> | revoke <player> | invites"), false);
+                                    "AlpCraft: /alpcraft private | public | invite <player> | revoke <player> | invites | kit <player>"), false);
                             source.sendFeedback(() -> Text.literal(
                                     "Public mode disables the whitelist. Only use it when you intend anyone who can reach the server to join."), false);
                             return 1;
@@ -83,10 +96,18 @@ public final class AlpCraftCompanion implements ModInitializer {
         return 1;
     }
 
+    private static void registerCreativeInventory() {
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> {
+            entries.add(COMMAND_CONSOLE);
+            entries.add(PRIVATE_ANCHOR);
+            entries.add(PUBLIC_BEACON);
+        });
+    }
+
     private static void registerBlockInteractions() {
         UseBlockCallback.EVENT.register((PlayerEntity player, World world, Hand hand, BlockHitResult hit) -> {
             BlockState state = world.getBlockState(hit.getBlockPos());
-            if (!state.is(COMMAND_CONSOLE) && !state.is(PRIVATE_ANCHOR) && !state.is(PUBLIC_BEACON)) {
+            if (state.getBlock() != COMMAND_CONSOLE && state.getBlock() != PRIVATE_ANCHOR && state.getBlock() != PUBLIC_BEACON) {
                 return ActionResult.PASS;
             }
             // Return success on the client so the authoritative action is handled once on the server.
@@ -98,13 +119,13 @@ public final class AlpCraftCompanion implements ModInitializer {
                 serverPlayer.sendMessage(Text.literal("Only server operators can use AlpCraft controls."), true);
                 return ActionResult.FAIL;
             }
-            if (state.is(COMMAND_CONSOLE)) {
+            if (state.getBlock() == COMMAND_CONSOLE) {
                 serverPlayer.sendMessage(Text.literal(
-                        "AlpCraft controls: /alpcraft private, /alpcraft public, /alpcraft invite <player>, /alpcraft revoke <player>"), false);
-            } else if (state.is(PRIVATE_ANCHOR)) {
+                        "AlpCraft controls: /alpcraft private, /alpcraft public, /alpcraft invite <player>, /alpcraft revoke <player>, /alpcraft kit <player>"), false);
+            } else if (state.getBlock() == PRIVATE_ANCHOR) {
                 runVanilla(source, "whitelist on");
                 serverPlayer.sendMessage(Text.literal("Private access enabled: only whitelisted players can join."), true);
-            } else if (state.is(PUBLIC_BEACON)) {
+            } else if (state.getBlock() == PUBLIC_BEACON) {
                 runVanilla(source, "whitelist off");
                 serverPlayer.sendMessage(Text.literal(
                         "Whitelist disabled. Anyone able to reach this server may try to join; check your network exposure."), true);

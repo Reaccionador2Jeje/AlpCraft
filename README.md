@@ -14,7 +14,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 - Dedicated unprivileged `alpcraft` account and configurable memory limits.
 - Explicit EULA confirmation; the script never silently accepts it.
 - No bundled Minecraft server JAR, proprietary assets, or unofficial downloads.
-- First playable slice of **AlpCraft Companion**, a server-side Fabric mod: in-world private/public access blocks and operator whitelist commands. See [mod prototype and boundaries](mod/README.md); the first CI build still needs to pass before the JAR is considered verified.
+- First prototype of **AlpCraft Companion** in separate server-side Java/Fabric and Bedrock behavior/resource-pack versions. Both include three original free-to-place control blocks; Java's suite is in the Functional creative tab and supports operator `/alpcraft kit <player>`. See [mod prototype and boundaries](mod/README.md); Java build and in-game tests remain pending, and Bedrock is a separate add-on not yet integrated with AlpCraft's Alpine host service.
 
 ## Try the prototype on Alpine Linux
 

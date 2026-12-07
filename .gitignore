@@ -5,3 +5,6 @@
 /out/
 /work/
 *.apkovl.tar.gz
+.gradle/
+**/build/
+**/.gradle/

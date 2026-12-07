@@ -1,0 +1,15 @@
+{
+  "resource_pack_name": "AlpCraft Companion Bedrock",
+  "texture_name": "atlas.terrain",
+  "texture_data": {
+    "alpcraft:command_console": {
+      "textures": "textures/blocks/command_console"
+    },
+    "alpcraft:private_anchor": {
+      "textures": "textures/blocks/private_anchor"
+    },
+    "alpcraft:public_beacon": {
+      "textures": "textures/blocks/public_beacon"
+    }
+  }
+}
