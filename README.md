@@ -14,6 +14,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 - Dedicated unprivileged `alpcraft` account and configurable memory limits.
 - Explicit EULA confirmation; the script never silently accepts it.
 - No bundled Minecraft server JAR, proprietary assets, or unofficial downloads.
+- First playable slice of **AlpCraft Companion**, a server-side Fabric mod: in-world private/public access blocks and operator whitelist commands. See [mod prototype and boundaries](mod/README.md); the first CI build still needs to pass before the JAR is considered verified.
 
 ## Try the prototype on Alpine Linux
 
@@ -46,7 +47,7 @@ Manager: `/usr/local/bin/alpcraft`
 
 ## Project status
 
-The new installer entry point currently delegates all actual disk installation to Alpine's preserved native script. It has not been built into or boot-tested as an AlpCraft ISO. The optional desktop/server wizard is still a post-install step, not a target-disk customization stage. This is not a hardened public hosting platform; there is no web panel, firewall automation, or multi-server management. An ISO build recipe exists, but no AlpCraft ISO has been built or VM-tested yet. See [installer replacement notes](docs/INSTALLER_REPLACEMENT.md), [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), and [architecture notes](docs/ARCHITECTURE.md).
+The new installer entry point delegates disk installation to Alpine's preserved native script. A CI ISO prototype has booted to Linux in headless QEMU, but the leaner under-200-MiB target and a full install in disposable BIOS/UEFI VMs still need verification. The optional desktop/server wizard remains a post-install step, not a target-disk customization stage. AlpCraft Companion's first code slice adds whitelist controls; it does not configure router/firewall exposure or start/stop the host process. This is not a hardened public hosting platform. See [installer replacement notes](docs/INSTALLER_REPLACEMENT.md), [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md), and [the mod prototype](mod/README.md).
 
 ## Contributing
 

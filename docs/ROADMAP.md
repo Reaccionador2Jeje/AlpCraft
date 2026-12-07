@@ -13,7 +13,8 @@
 - [x] Prototype AlpCraft-branded setup-alpine entry point with preserved native installer and restore helper.
 - [x] Add a minimal Alpine aports mkimage ISO profile and live-system overlay generator; CI targets under 200 MiB after omitting all-hardware firmware (baseline was about 268 MiB).
 - [x] Add clean-container CI that builds with an ephemeral key and uploads a short-lived ISO artifact.
-- [ ] Confirm the first successful headless QEMU boot smoke test; validate UEFI/BIOS installation in disposable VMs.
+- [x] Boot the baseline ISO prototype to Linux in headless QEMU.
+- [ ] Verify the lean under-200-MiB ISO build and validate UEFI/BIOS installation in disposable VMs.
 - [ ] Integrate post-install wizard into the installed target and invoke it once on first boot.
 - [ ] VM-test a full stock `setup-alpine` installation followed by the AlpCraft wizard.
 - [ ] Guided first-boot setup with clear networking and storage choices.
@@ -33,4 +34,12 @@
 - [ ] Build and test a minimal bootable image in CI.
 - [ ] Publish checksums, signatures, upgrade guidance, and recovery instructions.
 
-Milestones are goals, not promises; no ISO or release artifact exists yet.
+## AlpCraft Companion mod (prototype)
+
+- [x] Start a server-side Fabric 1.21.1 mod with original AlpCraft control blocks.
+- [x] Add operator-only private/public whitelist controls and friend invite/revoke commands.
+- [ ] Pass the first Fabric/Gradle CI build; test block interactions and commands on a disposable dedicated server.
+- [ ] Add a guided in-game configuration screen and clearer server status.
+- [ ] Keep host lifecycle and network exposure explicit: stop/start, firewall, router ports, and public address remain host-side tasks.
+
+Milestones are goals, not promises. There is no tested public release ISO or mod JAR yet.

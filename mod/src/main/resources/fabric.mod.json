@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "alpcraft_companion",
+  "version": "${version}",
+  "name": "AlpCraft Companion",
+  "description": "In-game tools for configuring a private or public Minecraft server hosted with AlpCraft.",
+  "authors": ["AtDev Dev"],
+  "contact": {
+    "sources": "https://github.com/Reaccionador2Jeje/AlpCraft"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.alpcraft.companion.AlpCraftCompanion"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
