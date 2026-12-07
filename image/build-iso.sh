@@ -53,7 +53,7 @@ WORKDIR=$(CDPATH='' cd -- "$WORKDIR" && pwd)
 # otherwise mkimg.base.sh re-adds linux-firmware and defeats the lean profile.
 cp "$repo_root/image/mkimg.alpcraft.sh" "$APORTS_DIR/scripts/mkimg.zz-alpcraft.sh"
 cp "$repo_root/image/genapkovl-alpcraft.sh" "$APORTS_DIR/scripts/genapkovl-alpcraft.sh"
-chmod 0644 "$APORTS_DIR/scripts/mkimg.alpcraft.sh"
+chmod 0644 "$APORTS_DIR/scripts/mkimg.zz-alpcraft.sh"
 chmod 0755 "$APORTS_DIR/scripts/genapkovl-alpcraft.sh"
 export ALPCRAFT_SOURCE_DIR="$repo_root"
 
