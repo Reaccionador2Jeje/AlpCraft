@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Boot an Alpine ISO in QEMU and verify the live userspace and OpenRC."""
+"""Boot an Alpine ISO in QEMU and verify its live userspace and OpenRC."""
 import argparse
-import os
 import re
 import socket
 import subprocess
 import tempfile
 import time
 from pathlib import Path
+
+ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 
 def main() -> int:
@@ -71,19 +72,19 @@ def main() -> int:
 
             receive_until(lambda b: b"login:" in b.lower(), "live login prompt")
             conn.sendall(b"root\r")
-            # Alpine's installation media permits a root login without a password.
-            # Support a prompt if the profile changes, without ever setting a secret.
+            # Alpine's install media allows a root login without a password.
             receive_until(
-                lambda b: b"Password:" in b or b.endswith(b"# "),
+                lambda b: b"password:" in b.lower() or b.endswith(b"# "),
                 "live root shell or password prompt",
                 timeout=12,
             )
-            if b"Password:" in output:
+            if b"password:" in output.lower():
                 conn.sendall(b"\r")
                 receive_until(lambda b: b.endswith(b"# "), "live root shell", timeout=12)
 
             conn.sendall(
                 b"echo __ALPCRAFT_SHELL_READY__; "
+                b"command -v openssl >/dev/null; echo __ALPCRAFT_OPENSSL__$?; "
                 b"rc-status; echo __ALPCRAFT_RC_STATUS__$?; "
                 b"rc-service modloop status; echo __ALPCRAFT_MODLOOP_STATUS__$?; "
                 b"mount | grep -F ' on /.modloop ' >/dev/null; "
@@ -92,19 +93,23 @@ def main() -> int:
             receive_until(lambda b: b"__ALPCRAFT_SMOKE_DONE__" in b,
                           "OpenRC and live modloop checks", timeout=30)
 
-            text = output.decode("utf-8", errors="replace")
-            Path(args.log).write_text(text, encoding="utf-8")
+            raw_text = output.decode("utf-8", errors="replace")
+            Path(args.log).write_text(raw_text, encoding="utf-8")
+            text = ANSI_RE.sub("", raw_text)
             required = {
+                "live root shell is available": "__ALPCRAFT_SHELL_READY__",
+                "OpenSSL is available for modloop verification": "__ALPCRAFT_OPENSSL__0",
                 "OpenRC reached the default runlevel": "Runlevel: default",
                 "OpenRC rc-status command succeeded": "__ALPCRAFT_RC_STATUS__0",
                 "modloop OpenRC service is active": "__ALPCRAFT_MODLOOP_STATUS__0",
                 "the kernel module squashfs is mounted": "__ALPCRAFT_MODLOOP_MOUNT__0",
-                "live root shell is available": "__ALPCRAFT_SHELL_READY__",
             }
             missing = [description for description, marker in required.items()
                        if marker not in text]
             if missing:
                 raise RuntimeError("Live system checks failed: " + "; ".join(missing))
+            if "Missing openssl." in text:
+                raise RuntimeError("Alpine disabled modloop signature verification: openssl is missing")
             print("Live ISO verification passed:")
             for description in required:
                 print(f"- {description}")

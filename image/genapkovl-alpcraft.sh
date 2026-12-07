@@ -35,6 +35,7 @@ makefile 0644 "$tmp/etc/apk/world" <<'EOF_WORLD'
 alpine-base
 alpine-conf
 dialog
+openssl
 EOF_WORLD
 
 rc_add devfs sysinit

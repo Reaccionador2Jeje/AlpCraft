@@ -13,6 +13,7 @@ trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
   grep -q 'etc/profile.d/alpcraft-path.sh' files.txt
   grep -q 'etc/apk/world' files.txt
   tar -xzf testhost.apkovl.tar.gz
+  grep -q '^openssl$' etc/apk/world
   grep -q 'AlpCraft full-screen installer' etc/motd
   grep -q 'native installer remains available directly' etc/motd
   [ -x usr/local/sbin/setup-alpine ]
@@ -29,7 +30,7 @@ ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
   profile_alpcraft
   section_kernels
   case "$apks" in *alpine-conf*dialog*) ;; *) exit 1;; esac
-  [ "$apks" = "alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs" ] || exit 1
+  [ "$apks" = "alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs openssl" ] || exit 1
   [ "$hostname" = alpcraft ]
   [ "$arch" = x86_64 ]
   [ "$image_name" = alpcraft ]
@@ -67,7 +68,7 @@ ALPCRAFT_SOURCE_DIR="$repo" PLUGIN_DIR="$plugin_dir" TRACE_FILE="$tmpdir/plugin-
   for plugin in "$PLUGIN_DIR"/mkimg.*.sh; do . "$plugin"; done
   profile_alpcraft
   section_kernels
-  grep -q "alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs" <<EOF_APKS
+  grep -q "alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs openssl" <<EOF_APKS
 $apks
 EOF_APKS
   grep -q "linux-lts wireless-regdb" "$TRACE_FILE"

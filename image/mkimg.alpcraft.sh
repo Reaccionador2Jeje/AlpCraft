@@ -24,7 +24,7 @@ profile_alpcraft() {
   kernel_addons=""
   # Replace, rather than append to, profile_base's general-purpose package set.
   # Keep only what the wired network installer needs while booted.
-  apks="alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs"
+  apks="alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs openssl"
   title="AlpCraft"
   desc="Alpine-based Minecraft server host installer. The live image includes an AlpCraft-branded, full-screen entry point and delegates disk installation to Alpine's native installer."
   profile_abbrev="alpcraft"
