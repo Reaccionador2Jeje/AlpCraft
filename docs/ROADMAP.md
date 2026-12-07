@@ -12,7 +12,8 @@
 - [x] Prototype full-screen first-boot TUI with optional Xfce and optional first-server configuration.
 - [x] Prototype AlpCraft-branded setup-alpine entry point with preserved native installer and restore helper.
 - [x] Add a minimal Alpine aports mkimage ISO profile, live-system overlay generator, and kernel override that actually omits linux-firmware.
-- [ ] Reduce the latest 260 MiB ISO below the 200 MiB target and verify it boots; the previous inherited profile was about 268 MiB, so the current savings are only about 8 MiB.
+- [ ] Reduce the general-hardware LTS ISO below 200 MiB without sacrificing essential device support; current build is 260 MiB.
+- [ ] Test a separate `linux-virt` VM-only ISO under 200 MiB and verify BIOS/QEMU boot before offering it as a virtual-machine image; it is not suitable for general physical hardware.
 - [x] Add clean-container CI that builds with an ephemeral key and uploads a short-lived ISO artifact.
 - [x] Boot the baseline ISO prototype to Linux in headless QEMU.
 - [ ] Verify the lean under-200-MiB ISO build and validate UEFI/BIOS installation in disposable VMs.

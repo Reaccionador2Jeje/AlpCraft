@@ -6,7 +6,7 @@ AlpCraft is an early-stage community distro project. The first milestone is a sa
 
 ## Current prototype
 
-- A wired-network-first Alpine `mkimage` profile with an explicit minimal package set and no all-hardware firmware bundle. The latest ISO is 260 MiB, still above the 200 MiB goal; its build and size check are in CI, and this version has not yet reached the QEMU boot check. See [image build notes](image/README.md).
+- A wired-network-first Alpine `mkimage` profile with a minimal package set and no all-hardware firmware bundle. Its general-hardware LTS image is still 260 MiB; a separate VM-only `linux-virt` profile is being tested to see if AlpCraft can offer a much smaller installer for virtual machines. See [image build notes](image/README.md).
 - An AlpCraft-branded `setup-alpine` entry point that retains and calls Alpine's official installer; staged-image install/restore helpers are in `installer/`.
 - First-boot, full-screen block-themed TUI with optional Xfce (including an original AlpCraft voxel wallpaper) and optional first-server setup (prototype; run after stock `setup-alpine` on the installed system).
 - Guided setup script for a server JAR you already have.

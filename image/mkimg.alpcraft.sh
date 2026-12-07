@@ -38,3 +38,13 @@ profile_alpcraft() {
   : "${ALPCRAFT_SOURCE_DIR:?Set ALPCRAFT_SOURCE_DIR to the AlpCraft checkout before building}"
   apkovl="genapkovl-alpcraft.sh"
 }
+
+# Tiny image for VM-only installations/tests. linux-virt omits broad physical
+# hardware drivers; never treat it as the default ISO for general computers.
+profile_alpcraftvirt() {
+  profile_alpcraft
+  kernel_flavors="virt"
+  image_name="alpcraft-virt"
+  profile_abbrev="alpcraft-virt"
+  desc="VM-oriented minimal AlpCraft installer using Alpine's linux-virt kernel. Not intended for general physical hardware."
+}

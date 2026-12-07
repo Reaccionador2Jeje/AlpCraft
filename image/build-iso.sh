@@ -10,6 +10,11 @@ ARCH=${ARCH:-x86_64}
 OUTDIR=${OUTDIR:-"$repo_root/out"}
 WORKDIR=${WORKDIR:-}
 APORTS_DIR=${APORTS_DIR:-}
+PROFILE=${PROFILE:-alpcraft}
+case "$PROFILE" in
+  alpcraft|alpcraftvirt) ;;
+  *) fail "Unsupported AlpCraft image profile: $PROFILE" ;;
+esac
 
 case "$ALPINE_VERSION" in
   *[!A-Za-z0-9._-]*|'') fail "Invalid ALPINE_VERSION: $ALPINE_VERSION" ;;
@@ -68,7 +73,7 @@ repository_base="https://dl-cdn.alpinelinux.org/alpine/v${ALPINE_VERSION#v}"
   sh ./mkimage.sh \
     --tag "$ALPINE_VERSION" \
     --arch "$ARCH" \
-    --profile alpcraft \
+    --profile "$PROFILE" \
     --outdir "$OUTDIR" \
     --workdir "$WORKDIR/cache" \
     --repository "$repository_base/main" \

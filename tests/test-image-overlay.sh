@@ -71,7 +71,13 @@ ALPCRAFT_SOURCE_DIR="$repo" PLUGIN_DIR="$plugin_dir" TRACE_FILE="$tmpdir/plugin-
 $apks
 EOF_APKS
   grep -q "linux-lts wireless-regdb" "$TRACE_FILE"
-  ! grep -q linux-firmware "$TRACE_FILE"
+  if grep -q linux-firmware "$TRACE_FILE"; then exit 1; fi
+  profile_alpcraftvirt
+  [ "$kernel_flavors" = virt ]
+  [ "$image_name" = alpcraft-virt ]
+  section_kernels
+  grep -q "linux-virt wireless-regdb" "$TRACE_FILE"
+  if grep -q linux-firmware "$TRACE_FILE"; then exit 1; fi
 ' 
 
 # The ISO builder must copy its profile under a lexically-last plugin name and
