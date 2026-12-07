@@ -29,7 +29,7 @@ ALPCRAFT_SOURCE_DIR="$repo" sh -ec '
   profile_alpcraft
   section_kernels
   case "$apks" in *alpine-conf*dialog*) ;; *) exit 1;; esac
-  [ "$apks" = "alpine-base alpine-conf dialog" ] || exit 1
+  [ "$apks" = "alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs" ] || exit 1
   [ "$hostname" = alpcraft ]
   [ "$arch" = x86_64 ]
   [ "$image_name" = alpcraft ]
