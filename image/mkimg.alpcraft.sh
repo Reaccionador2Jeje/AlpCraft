@@ -22,6 +22,9 @@ profile_alpcraft() {
   profile_base
   # The ISO is a network installer; wired NIC support keeps the live image lean.
   kernel_addons=""
+  # Replace, rather than append to, profile_base's general-purpose package set.
+  # Keep only what the wired network installer needs while booted.
+  apks="alpine-base alpine-conf dialog dhcpcd network-extras e2fsprogs"
   title="AlpCraft"
   desc="Alpine-based Minecraft server host installer. The live image includes an AlpCraft-branded, full-screen entry point and delegates disk installation to Alpine's native installer."
   profile_abbrev="alpcraft"
@@ -32,7 +35,6 @@ profile_alpcraft() {
   hostname="alpcraft"
   # Include a serial console so headless CI can verify the live kernel booted.
   kernel_cmdline="$kernel_cmdline console=ttyS0,115200n8"
-  apks="$apks alpine-conf dialog"
   : "${ALPCRAFT_SOURCE_DIR:?Set ALPCRAFT_SOURCE_DIR to the AlpCraft checkout before building}"
   apkovl="genapkovl-alpcraft.sh"
 }
