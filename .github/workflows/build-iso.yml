@@ -44,6 +44,8 @@ jobs:
               export ALPCRAFT_SOURCE_DIR=/src
               ALPINE_VERSION=3.22 ARCH=x86_64 OUTDIR=/src/out WORKDIR=/tmp/alpcraft-build sh image/build-iso.sh > /tmp/alpcraft-build.log 2>&1
               cat /tmp/alpcraft-build.log
+              echo "AlpCraft mkimage cache section sizes:"
+              du -sh /tmp/alpcraft-build/cache/*
               grep -E "mkimage-x86_64: --> kernel .*linux-lts wireless-regdb" /tmp/alpcraft-build.log
               if grep -E "mkimage-x86_64: --> kernel .*linux-firmware" /tmp/alpcraft-build.log; then
                 echo "AlpCraft kernel section unexpectedly includes linux-firmware." >&2
