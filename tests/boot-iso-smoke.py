@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Boot an Alpine ISO in QEMU and verify the live userspace and OpenRC."""
+import argparse
+import os
+import re
+import socket
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("iso")
+    parser.add_argument("--timeout", type=int, default=150)
+    parser.add_argument("--log", default="/tmp/alpcraft-serial.log")
+    args = parser.parse_args()
+
+    iso = Path(args.iso).resolve()
+    if not iso.is_file() or not iso.stat().st_size:
+        raise SystemExit(f"ISO missing or empty: {iso}")
+
+    output = bytearray()
+    with tempfile.TemporaryDirectory(prefix="alpcraft-qemu-") as tmp:
+        sock_path = str(Path(tmp) / "serial.sock")
+        qemu = subprocess.Popen(
+            [
+                "qemu-system-x86_64", "-accel", "tcg", "-m", "2048",
+                "-cdrom", str(iso), "-boot", "d", "-display", "none",
+                "-monitor", "none", "-chardev",
+                f"socket,id=serial,path={sock_path},server=on,wait=off",
+                "-serial", "chardev:serial", "-no-reboot", "-no-shutdown",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        conn = None
+        deadline = time.monotonic() + args.timeout
+        try:
+            while time.monotonic() < deadline:
+                if qemu.poll() is not None:
+                    raise RuntimeError(f"QEMU exited early with status {qemu.returncode}")
+                try:
+                    conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    conn.settimeout(0.5)
+                    conn.connect(sock_path)
+                    break
+                except (FileNotFoundError, ConnectionRefusedError, TimeoutError):
+                    if conn:
+                        conn.close()
+                    conn = None
+                    time.sleep(0.2)
+            if conn is None:
+                raise RuntimeError("Timed out connecting to QEMU serial console")
+
+            def receive_until(predicate, description: str, timeout: int = 60) -> None:
+                end = min(deadline, time.monotonic() + timeout)
+                while time.monotonic() < end:
+                    if predicate(bytes(output)):
+                        return
+                    try:
+                        chunk = conn.recv(4096)
+                        if chunk:
+                            output.extend(chunk)
+                    except socket.timeout:
+                        pass
+                    if qemu.poll() is not None:
+                        raise RuntimeError(f"QEMU exited while waiting for {description}")
+                raise RuntimeError(f"Timed out waiting for {description}")
+
+            receive_until(lambda b: b"login:" in b.lower(), "live login prompt")
+            conn.sendall(b"root\r")
+            # Alpine's installation media permits a root login without a password.
+            # Support a prompt if the profile changes, without ever setting a secret.
+            receive_until(
+                lambda b: b"Password:" in b or b.endswith(b"# "),
+                "live root shell or password prompt",
+                timeout=12,
+            )
+            if b"Password:" in output:
+                conn.sendall(b"\r")
+                receive_until(lambda b: b.endswith(b"# "), "live root shell", timeout=12)
+
+            conn.sendall(
+                b"echo __ALPCRAFT_SHELL_READY__; "
+                b"rc-status; echo __ALPCRAFT_RC_STATUS__$?; "
+                b"rc-service modloop status; echo __ALPCRAFT_MODLOOP_STATUS__$?; "
+                b"mount | grep -F ' on /.modloop ' >/dev/null; "
+                b"echo __ALPCRAFT_MODLOOP_MOUNT__$?; echo __ALPCRAFT_SMOKE_DONE__\r"
+            )
+            receive_until(lambda b: b"__ALPCRAFT_SMOKE_DONE__" in b,
+                          "OpenRC and live modloop checks", timeout=30)
+
+            text = output.decode("utf-8", errors="replace")
+            Path(args.log).write_text(text, encoding="utf-8")
+            required = {
+                "OpenRC reached the default runlevel": "Runlevel: default",
+                "OpenRC rc-status command succeeded": "__ALPCRAFT_RC_STATUS__0",
+                "modloop OpenRC service is active": "__ALPCRAFT_MODLOOP_STATUS__0",
+                "the kernel module squashfs is mounted": "__ALPCRAFT_MODLOOP_MOUNT__0",
+                "live root shell is available": "__ALPCRAFT_SHELL_READY__",
+            }
+            missing = [description for description, marker in required.items()
+                       if marker not in text]
+            if missing:
+                raise RuntimeError("Live system checks failed: " + "; ".join(missing))
+            print("Live ISO verification passed:")
+            for description in required:
+                print(f"- {description}")
+            print(f"Serial transcript: {args.log}")
+            return 0
+        except Exception as exc:
+            Path(args.log).write_text(output.decode("utf-8", errors="replace"),
+                                      encoding="utf-8")
+            raise SystemExit(f"{exc}\n--- QEMU serial output ({args.log}) ---\n"
+                             f"{Path(args.log).read_text(encoding='utf-8', errors='replace')}")
+        finally:
+            if conn is not None:
+                conn.close()
+            if qemu.poll() is None:
+                qemu.terminate()
+                try:
+                    qemu.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    qemu.kill()
+                    qemu.wait()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -2,11 +2,11 @@
 
 **Alpine-based Linux for making Minecraft server hosting easier.**
 
-AlpCraft is an early-stage community distro project. The first milestone is a safe, guided way to set up a Minecraft Java server on Alpine Linux; the repository has a bootable CI ISO prototype but is **not yet a tested installable release or finished distribution**.
+AlpCraft is an early-stage community distro project. The first milestone is a safe, guided way to set up a Minecraft Java server on Alpine Linux; the repository has an experimental ISO prototype, but its live boot/OpenRC behavior is now under stricter verification and it is **not a tested installable release or finished distribution**.
 
 ## Current prototype
 
-- A wired-network-first Alpine `mkimage` installer with a minimal package set and no all-hardware firmware bundle. The separate VM-only `linux-virt` image is **57 MiB and booted to Alpine in QEMU**; it is not suitable for general physical hardware. The general-hardware LTS image is still 260 MiB and remains a separate size-reduction task. See [image build notes](image/README.md).
+- A wired-network-first Alpine `mkimage` installer with a minimal package set and no all-hardware firmware bundle. The separate VM-only `linux-virt` image is 57 MiB, but its earlier CI check only established that boot output reached the serial console; live userspace/OpenRC operation is not yet verified and has been reported not to work. It is not suitable for general physical hardware. The general-hardware LTS image is still 260 MiB. See [image build notes](image/README.md).
 - An AlpCraft-branded `setup-alpine` entry point that retains and calls Alpine's official installer; staged-image install/restore helpers are in `installer/`.
 - First-boot, full-screen block-themed TUI with optional Xfce (including an original AlpCraft voxel wallpaper) and optional first-server setup (prototype; run after stock `setup-alpine` on the installed system).
 - Guided setup script for a server JAR you already have.
@@ -48,7 +48,7 @@ Manager: `/usr/local/bin/alpcraft`
 
 ## Project status
 
-The new installer entry point delegates disk installation to Alpine's preserved native script. A CI ISO prototype has booted to Linux in headless QEMU, but the leaner under-200-MiB target and a full install in disposable BIOS/UEFI VMs still need verification. The optional desktop/server wizard remains a post-install step, not a target-disk customization stage. AlpCraft Virtual now has separate Java and Bedrock container prototypes, with explicit host-side network commands; Bedrock uses the current NetherNet TCP 19132 signaling port and outbound UDP. Companion blocks change in-game allowlists, but do not themselves configure the host/router. Neither runtime has yet been tested by joining from an actual game client; this is not a hardened public hosting platform. See [installer replacement notes](docs/INSTALLER_REPLACEMENT.md), [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md), and [the mod prototype](mod/README.md).
+The new installer entry point delegates disk installation to Alpine's preserved native script. Earlier CI only matched a boot/welcome line in headless QEMU; that does not prove the live userspace or OpenRC works, and the ISO has been reported not to boot/run correctly. A stricter serial-console test is being added before claiming a successful live boot; full disk installation in disposable BIOS/UEFI VMs remains unverified. The optional desktop/server wizard remains a post-install step, not a target-disk customization stage. AlpCraft Virtual now has separate Java and Bedrock container prototypes, with explicit host-side network commands; Bedrock uses the current NetherNet TCP 19132 signaling port and outbound UDP. Companion blocks change in-game allowlists, but do not themselves configure the host/router. Neither runtime has yet been tested by joining from an actual game client; this is not a hardened public hosting platform. See [installer replacement notes](docs/INSTALLER_REPLACEMENT.md), [the TUI notes](docs/INSTALLER_TUI.md), [the roadmap](docs/ROADMAP.md), [architecture notes](docs/ARCHITECTURE.md), and [the mod prototype](mod/README.md).
 
 ## Contributing
 

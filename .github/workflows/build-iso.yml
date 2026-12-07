@@ -7,6 +7,7 @@ on:
     paths:
       - 'image/**'
       - 'installer/setup-alpine'
+      - 'tests/boot-iso-smoke.py'
       - '.github/workflows/build-iso.yml'
 
 permissions:
@@ -83,16 +84,5 @@ jobs:
           # The wired-first installer omits the all-hardware firmware bundle.
           # Keep this bootable installer below 200 MiB; no desktop or game server is bundled.
           [ "$iso_bytes" -lt 209715200 ] || { echo 'ISO exceeds 200 MiB size budget.' >&2; exit 1; }
-          set +e
-          timeout 90s qemu-system-x86_64 \
-            -accel tcg -m 2048 -cdrom "$iso" -boot d \
-            -display none -monitor none -serial file:/tmp/alpcraft-serial.log \
-            -no-reboot -no-shutdown
-          qemu_status=$?
-          set -e
-          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            cat /tmp/alpcraft-serial.log
-            exit "$qemu_status"
-          fi
-          grep -E 'Linux version|Alpine Linux' /tmp/alpcraft-serial.log
+          python3 tests/boot-iso-smoke.py "$iso" --timeout 150 --log /tmp/alpcraft-serial.log
           sha256sum "$iso"
